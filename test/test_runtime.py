@@ -1,6 +1,7 @@
 import json
 import os
 import plistlib
+import shutil
 import signal
 import subprocess
 import sys
@@ -227,11 +228,37 @@ while True:
 
     def test_early_ffmpeg_exit_reports_capture_error(self):
         path = Path(self.env["FFMPEG_BIN"])
-        path.write_text("#!/bin/sh\nexit 1\n")
+        path.write_text("#!/bin/sh\nprintf 'Invalid capture option\\n' >&2\nexit 1\n")
         path.chmod(0o755)
         kind, message = self.result("toggle")
         self.assertEqual(kind, "error")
         self.assertIn("ffmpeg", message)
+        self.assertIn("Invalid capture option", message)
+
+    @unittest.skipUnless(shutil.which("ffmpeg"), "requires ffmpeg")
+    def test_ffmpeg_accepts_capture_options_and_finalizes_audio(self):
+        ffmpeg = shutil.which("ffmpeg")
+        path = Path(self.env["FFMPEG_BIN"])
+        path.write_text(f"""#!{sys.executable}
+import os
+import sys
+args = sys.argv[1:]
+source = args.index("avfoundation")
+args[source - 1:source + 3] = ["-re", "-f", "lavfi", "-i", "sine=frequency=440"]
+os.execv({ffmpeg!r}, [{ffmpeg!r}, *args])
+""")
+        path.chmod(0o755)
+        self.stub_provider()
+        kind, query = self.result("toggle")
+        self.assertEqual(kind, "start", query)
+        self.env["RECORDING_QUERY"] = query
+        self.addCleanup(self.discard_if_active)
+        recording = query.split(":")[1]
+        time.sleep(0.4)
+        result = self.result("toggle", f"stop:{recording}")
+        capture_log = Path(self.env["alfred_workflow_cache"]) / f"{recording}.ffmpeg.log"
+        self.assertEqual(result, ("paste", "polished transcript"), capture_log.read_text())
+        self.assertTrue((self.recordings / recording / "audio.m4a").is_file())
 
     def test_worker_death_releases_live_capture_even_without_a_limit(self):
         self.env["MAX_RECORDING_DURATION"] = "0"
