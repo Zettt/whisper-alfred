@@ -1,0 +1,26 @@
+#!/bin/sh
+
+case "$(/usr/bin/uname -m)" in
+    arm64) prefixes="/opt/homebrew/bin /usr/local/bin" ;;
+    *) prefixes="/usr/local/bin /opt/homebrew/bin" ;;
+esac
+
+for prefix in $prefixes; do
+    python="$prefix/python3"
+    if [ -x "$python" ] && "$python" -I -B -c 'import sys; sys.exit(sys.version_info < (3, 12))' 2>/dev/null; then
+        exec "$python" -E -s -B "${0%/*}/alfred.py" "$@"
+    fi
+done
+
+message='Homebrew Python 3.12 or newer is required. See the Whisper Alfred workflow README in Alfred.'
+case "${1:-}" in
+    prune-menu) printf '{"items":[{"title":"%s","valid":false}]}\n' "$message" ;;
+    toggle) printf '{"alfredworkflow":{"arg":"%s","variables":{"WHISPER_RESULT":"error"}}}\n' "$message" ;;
+    *)
+        /usr/bin/osascript -e "display notification \"$message\" with title \"Whisper Alfred\"" >/dev/null 2>&1
+        case "${1:-}" in
+            hud) printf '{"pulse":{"interval":0},"finish":{}}\n' ;;
+            history) printf '{}\n' ;;
+        esac
+        ;;
+esac

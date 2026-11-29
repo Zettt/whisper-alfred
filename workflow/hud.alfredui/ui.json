@@ -1,7 +1,13 @@
 {
   "bundleid": "com.zettt.whisper-alfred.hud",
+  "variablesconfig": {
+    "RECORDING_QUERY": {
+      "src": "args[0]",
+      "scriptenv": true
+    }
+  },
   "pulse": {
-    "src": "./scripts/hud_pulse.sh",
+    "src": "./run",
     "interval": 0.25,
     "intervalmode": "regular",
     "now": true
@@ -108,9 +114,9 @@
                   "triggers": "actioned",
                   "action": {
                     "type": "script",
-                    "src": "./scripts/hud_action.sh",
+                    "src": "./run",
                     "args": [
-                      "stop"
+                      "{value:stopBtn.text}"
                     ],
                     "async": true
                   }
@@ -127,9 +133,9 @@
                   "triggers": "actioned",
                   "action": {
                     "type": "script",
-                    "src": "./scripts/hud_action.sh",
+                    "src": "./run",
                     "args": [
-                      "cancel"
+                      "{value:cancelBtn.text}"
                     ]
                   }
                 }

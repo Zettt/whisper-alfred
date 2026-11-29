@@ -5,3 +5,4 @@ data/
 .markdownlint.json
 examples/
 .scratch/
+__pycache__/

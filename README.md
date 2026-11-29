@@ -2,10 +2,10 @@
 
 ## Setup
 
-Install `ffmpeg` via Homebrew:
+For a standalone install, use Homebrew to install Python 3.12 or newer and `ffmpeg`:
 
 ```bash
-brew install ffmpeg
+brew install python3 ffmpeg
 ```
 
 Double-click `Whisper Alfred.alfredworkflow` in Finder (built at the repository root via `./scripts/package.sh` or downloaded from GitHub Releases) to import or update the workflow in Alfred.
@@ -18,6 +18,8 @@ Dictate text into any active application via the `whisper` keyword or by configu
 
 Press once to start recording, and press again (or click **Stop** / press <kbd>↩︎</kbd> on the status HUD) to stop, transcribe, clean up, and paste the output into your frontmost application.
 
+At the recording limit, capture stops and the HUD offers **Transcribe** or **Discard**. Nothing is sent for transcription until you choose. A limit of `0` disables the cutoff.
+
 ![Dictating text with Whisper Alfred](images/usage.png)
 
 Available keywords:
@@ -27,6 +29,8 @@ Available keywords:
 - `whisper history`: Open the Transcript History window (`history.alfredui`) to search transcripts, inspect polished and raw text, play back audio, copy text, and delete entries.
 - `whisper open`: Open the workflow’s recordings directory in Finder.
 - `whisper prune`: Open an interactive Script Filter showing recording counts, storage usage, and prune actions (`auto`, `recordings`, `keep N`, `archive`, `force`, or `<N>` days).
+
+Audio-only pruning preserves transcript text. A full purge needs confirmation and leaves archived recordings alone.
 
 ### Features
 
@@ -45,9 +49,11 @@ Cloud providers offer fast setup and high accuracy:
 - **Mistral AI:** Recommended for EU data residency (`voxtral-mini-latest` for transcription, `mistral-small-latest` for cleanup). Get key at [Mistral Console](https://admin.mistral.ai/organization/api-keys).
 - **Groq Cloud:** Recommended for maximum speed and generous free tier (`whisper-large-v3-turbo` for transcription, `llama-3.1-8b-instant` for cleanup). Get key at [Groq Console](https://console.groq.com/keys).
 
+The transcription provider receives audio; the cleanup provider receives text. Both default to Mistral. If transcription fails, the workflow keeps the audio and pastes nothing. If cleanup fails, it notifies you and pastes the raw transcript.
+
 ## Local Setup (Offline Mode)
 
-Run transcription locally on your Apple Silicon GPU using one of these engines:
+To keep the entire workflow local, choose **Local** for transcription and choose **Local** for cleanup or turn cleanup off. Selecting Local transcription alone does not change the cleanup provider. Run a compatible transcription server, such as:
 
 | Engine | Best For | Setup | Binary / Command |
 | --- | --- | --- | --- |
@@ -81,16 +87,16 @@ Set provider keys, endpoints, models, and retention settings in the Workflow’s
 
 All unpacked workflow source files live in `workflow/` and the workflow version is centralized in `VERSION`:
 
-- `workflow/`: Unpacked Alfred workflow payload (`info.plist`, `icon.png`, `scripts/`, `history.alfredui/`, `hud.alfredui/`).
+- `workflow/`: Unpacked Alfred workflow payload, including the Python runtime and Alfred UI definitions.
 - `VERSION`: Single source of truth for the workflow version.
-- `scripts/package.sh`: Syncs `VERSION` and `README.md` into `workflow/info.plist`, validates configuration, and outputs `Whisper Alfred.alfredworkflow` at the repository root.
-- `test/test_workflow.sh`: Automated verification suite.
+- `scripts/package.sh`: Embeds `VERSION` and the workflow README, validates configuration, and outputs `Whisper Alfred.alfredworkflow` at the repository root.
+- `test/test_runtime.py`: Workflow entry-point and archive verification suite.
 
 Package the workflow using the current `VERSION` or bump to a new version:
 
 ```bash
 ./scripts/package.sh        # Builds ./Whisper Alfred.alfredworkflow from workflow/
-./scripts/package.sh 0.8.4  # Updates VERSION, syncs workflow/info.plist, and rebuilds package
+./scripts/package.sh 0.9.0 # Run only after the release candidate passes clean-install and upgrade checks
 ```
 
 Double-click `Whisper Alfred.alfredworkflow` in Finder to import or update your local Alfred installation.
@@ -103,14 +109,8 @@ Run the verification suite:
 
 ## Technical & Audio Recording Details
 
-By default, the workflow uses `ffmpeg` to capture 16kHz mono audio directly into compressed MPEG-4 (`.m4a` AAC) format to maximize upload speed and reduce disk usage by 80%+ while remaining fully compatible with Groq, Mistral, and Faster-Whisper:
+The workflow uses `ffmpeg` to record 16 kHz mono audio in M4A (AAC) or WAV (PCM). A Python worker owns each capture. Audio and transcript data are managed together in a folder per recording.
 
-```bash
-nohup ffmpeg -hide_banner -loglevel error -y "${DURATION_ARGS[@]}" -thread_queue_size 1024 -f avfoundation -i ":default" -ar 16000 -ac 1 -c:a aac -b:a 64k "$AUDIO_PATH" >"$LOG_FILE" 2>&1 </dev/null &
-```
+### Upgrading from 0.8.3
 
-If a local server is offline when triggering dictation, Whisper Alfred pastes an error notification into your active application:
-
-```text
-[Whisper Alfred Error: Could not connect to local server on http://127.0.0.1:8080/v1/audio/transcriptions. Please verify your local server is running.]
-```
+Stop any active recording before importing the new workflow. On first use, the workflow copies and verifies old recordings, transcripts, and archived items. It leaves the original files in place; 0.9.0 maintenance does not touch those flat files. Check your Hotkey and Workflow’s Configuration after import.

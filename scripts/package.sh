@@ -85,9 +85,9 @@ if [[ -d "$WORKFLOW_DIR/history.alfredui/resources" ]]; then
 	printf '[]\n' > "$WORKFLOW_DIR/history.alfredui/resources/history_data.json"
 fi
 
-chmod +x "$WORKFLOW_DIR/scripts/"*.sh(N) "$WORKFLOW_DIR/"*.alfredui/scripts/*.sh(N)
+chmod +x "$WORKFLOW_DIR/runtime/launch" "$WORKFLOW_DIR/"*.alfredui/run
 
 rm -f "$OUTPUT_WORKFLOW"
-(cd "$WORKFLOW_DIR" && zip -q -r "$OUTPUT_WORKFLOW" info.plist icon.png scripts history.alfredui hud.alfredui -x "*.DS_Store")
+(cd "$WORKFLOW_DIR" && zip -q -r "$OUTPUT_WORKFLOW" info.plist icon.png runtime history.alfredui hud.alfredui -x "*.DS_Store" "*/__pycache__/*" "*.pyc")
 
 echo "Packaged: $OUTPUT_WORKFLOW (v${VERSION})"

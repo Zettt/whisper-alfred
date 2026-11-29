@@ -2,83 +2,13 @@
 
 ## Workflow Objects Topology
 
-```text
-[ Hotkey Trigger ] ──┐
-[ Keyword: whisper ]─┼──▶ [ Run Script: ./scripts/toggle_rec.sh "$1" ]
-[ External: toggle_dictation ] ──┘        │
-                                          ▼
-                       [ Conditional: Output not empty ]
-                          │                         │
-                 (empty: started)           (path: stopped)
-                          │                         │
-                          ▼                         ▼
-           [ Alfred UI: hud.alfredui ]   [ Run Script: ./scripts/transcribe.sh "$1" ]
-                                                    │
-                                                    ▼
-                                         [ Run Script: ./scripts/polish.sh "$1" ]
-                                                    │
-                                                    ▼
-                                         [ Conditional: Error prefix? ]
-                                          │         │             │
-                                   (match: error)   │      (all outputs)
-                                          │         │             │
-                                          ▼         ▼             ▼
-                                 [ Notification ] [ Clipboard ] [ Args & Vars ]
-                                                                  │
-                                                                  ▼
-                                                       [ Run Script: ./scripts/prune.sh "$1" ]
+1. The Hotkey, `whisper` keyword, and `toggle_dictation` External Trigger call the same Python entry point. It returns an Alfred workflow result with an argument and a `WHISPER_RESULT` variable. Alfred routes `start` to the HUD, `paste` to Copy to Clipboard and retention, `error` to a notification, and ignores `noop`.
+2. The HUD receives the recording ID as a launch argument. Its pulse reads capture and processing state for that recording. Stop and Transcribe send an explicit ID to `toggle_dictation`; Cancel and Discard target the same recording without using the paste path.
+3. The Python worker supervises one `ffmpeg` child. It processes only finalized audio. Transcription writes raw text under the recording ID before optional cleanup can add polished text. The recording and metadata live in one directory; transient process state lives in the workflow cache.
+4. The `whisper cancel` keyword cancels capture. The `whisper open` keyword opens the recording directory in Finder. `whisper prune` passes the selected action to the Python maintenance command. Full purge requires confirmation; archive and in-flight entries are excluded from automatic retention.
+5. The `whisper history` keyword opens Alfred UI. On launch or refresh, Python provides rows for active and archived entries. Copy uses the selected row, and playback and deletion pass its ID to Python. History does not require `ffmpeg`.
 
-[ Keyword: whisper cancel ]  ──▶ [ Run Script: ./scripts/toggle_rec.sh cancel ]
-[ Keyword: whisper open ]    ──▶ [ Run Script: ./scripts/open_recordings.sh "$1" ]
-[ Script Filter: whisper prune ] (./scripts/prune_filter.sh "$1") ──▶ [ Run Script: ./scripts/prune.sh "$1" ]
-[ Keyword: whisper history ] ──▶ [ Run Script: ./scripts/history_prepare.sh ] ──▶ [ Alfred UI: history.alfredui ]
-```
-
-## Object Configurations
-
-### 1. Dictation Triggers
-
-- **Hotkey Trigger**: Passes through to `./scripts/toggle_rec.sh` (default: `⇧⌃=`).
-- **Keyword (`whisper`)**: Manual dictation toggle (`argumenttype: 2`, no argument).
-- **External Trigger (`toggle_dictation`)**: Invoked by `hud.alfredui` (`hud_action.sh stop`) via AppleScript to stop an active recording and continue the transcription pipeline.
-
-### 2. Toggle Controller (`./scripts/toggle_rec.sh "$1"`)
-
-- **Language:** `/bin/zsh`
-- **Behavior:** Starts `ffmpeg` recording in the background (`.m4a` AAC or `.wav` PCM) and exits with empty output; on second invocation, stops `ffmpeg` and prints the recorded audio file path to `stdout`.
-- **Cancel Mode (`./scripts/toggle_rec.sh cancel`):** Triggered via `whisper cancel` or `hud_action.sh cancel` to terminate `ffmpeg`, clear cache state, and delete partial audio.
-
-### 3. Floating Status HUD (`hud.alfredui`)
-
-- **Launch Mode:** External borderless window (`launchmode: 1`), launched on the `else` branch when `toggle_rec.sh` starts recording.
-- **Pulse (`./scripts/hud_pulse.sh`):** Polls cache state every `0.25s` and updates `Recording...`, `Transcribing...`, or `Polishing...`, finishing automatically when the pipeline completes.
-- **Actions (`./scripts/hud_action.sh`):** Handles Stop (`↩︎` → `toggle_dictation` external trigger) and Cancel (`⎋` → `toggle_rec.sh cancel`).
-
-### 4. Transcription (`./scripts/transcribe.sh "$1"`)
-
-- **Language:** `/bin/zsh`
-- **Providers:** `mistral` (`voxtral-mini-latest`), `groq` (`whisper-large-v3-turbo`), or `local` (`PARAKEET_ENDPOINT`).
-- **Sidecar:** Writes a JSON metadata sidecar alongside the audio file and stores its path in `$CACHE_DIR/latest_sidecar.txt`.
-
-### 5. LLM Cleanup (`./scripts/polish.sh "$1"`)
-
-- **Language:** `/bin/zsh`
-- **Providers:** `mistral` (`mistral-small-latest`), `groq` (`llama-3.1-8b-instant`), or `local` (`LOCAL_CLEANUP_ENDPOINT`).
-- **Behavior:** Bypasses cleanup on error strings or when `ENABLE_CLEANUP` is disabled; otherwise polishes text and updates the sidecar JSON.
-
-### 6. Output & Background Retention
-
-- **Error Conditional:** Routes `[Whisper Alfred Error:...]` strings to macOS Notification while still copying output to clipboard.
-- **Copy to Clipboard:** Automatically pastes to the frontmost app (`{query}`).
-- **Background Pruner (`./scripts/prune.sh "$1"`):** Runs retention cleanup (`RETENTION_DAYS` and `MAX_RECORDINGS`) after dictation.
-
-### 7. Maintenance & History Triggers
-
-- **`whisper open`**: Runs `./scripts/open_recordings.sh "$1"` to open `$DATA_DIR/recordings` in Finder.
-- **`whisper prune`**: Script Filter running `./scripts/prune_filter.sh "$1"` to display recording counts and disk usage, passing `auto`, `recordings`, `keep N`, `archive`, `force`, or `<N>` days to `./scripts/prune.sh "$1"`.
-- **`whisper history`**: Runs `./scripts/history_prepare.sh` to build `history.alfredui/resources/history_data.json` from sidecars, then opens `history.alfredui` (`launchmode: 0`) for search, audio playback, clipboard copy, and deletion (`./scripts/history_action.sh`).
-
-### 8. Workflow Configuration Variables (`workflow/info.plist`)
+## Workflow Configuration Variables
 
 | Variable | Default Value | Description |
 | --- | --- | --- |
@@ -94,5 +24,5 @@
 | `LOCAL_CLEANUP_ENDPOINT` | `http://127.0.0.1:11434/v1/chat/completions` | Local LLM cleanup endpoint URL |
 | `AUDIO_FORMAT` | `m4a` | Audio container format (`m4a` or `wav`) |
 | `MAX_RECORDING_DURATION` | `600` | Maximum recording length in seconds (`0` disables limit) |
-| `RETENTION_DAYS` | `30` | Retention period in days for recordings and sidecars |
+| `RETENTION_DAYS` | `30` | Retention period in days for completed recording entries |
 | `MAX_RECORDINGS` | `0` | Maximum recent recordings to retain (`0` disables cap) |

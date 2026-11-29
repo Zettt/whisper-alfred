@@ -1,5 +1,8 @@
 {
   "bundleid": "com.zettt.whisper-alfred.history",
+  "variables": {
+    "HISTORY_SEARCH": ""
+  },
   "window": {
     "title": "Whisper Alfred — Transcript History",
     "size": {
@@ -32,7 +35,7 @@
           "shortcut": "⌘R",
           "action": {
             "type": "script",
-            "src": "./scripts/history_action.sh",
+            "src": "./run",
             "args": [
               "refresh"
             ]
@@ -52,9 +55,15 @@
             {
               "triggers": "changed",
               "action": {
-                "type": "function",
-                "src": "historyList",
-                "args": "filterdata"
+                "type": "json",
+                "variables": {
+                  "HISTORY_SEARCH": "{value:searchField.text}"
+                },
+                "src": {
+                  "functions": {
+                    "ids": {"historyList": "filterdata"}
+                  }
+                }
               }
             }
           ]
@@ -120,14 +129,21 @@
                 "cellPolished.text",
                 "cellRaw.text"
               ],
-              "match": "{value:searchField.text}"
+              "match": "{var:HISTORY_SEARCH}"
             }
           },
           "events": [
             {
+              "triggers": "launched",
+              "action": {
+                "type": "script",
+                "src": "./run",
+                "args": ["refresh"]
+              }
+            },
+            {
               "triggers": [
                 "preload",
-                "launched",
                 "changed"
               ],
               "action": {
@@ -309,7 +325,7 @@
                       "triggers": "actioned",
                       "action": {
                         "type": "script",
-                        "src": "./scripts/history_action.sh",
+                        "src": "./run",
                         "args": [
                           "play",
                           "{value:historyList.selected.cellAudio.text}"
@@ -333,7 +349,7 @@
                       },
                       "action": {
                         "type": "script",
-                        "src": "./scripts/history_action.sh",
+                        "src": "./run",
                         "args": [
                           "delete",
                           "{value:historyList.selected.cellJson.text}"
