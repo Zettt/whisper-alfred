@@ -646,11 +646,15 @@
 
 The workflow needs Homebrew Python 3.12 or newer and uses `ffmpeg` to record audio. For Gallery installs, use [Alfred’s dependency manager](https://www.alfredapp.com/help/kb/dependencies/). For standalone installs, see the [GitHub setup instructions](https://github.com/Zettt/whisper-alfred#setup).
 
-Ensure Alfred has microphone access under **System Settings → Privacy &amp; Security → Microphone**. macOS will also prompt for Microphone permissions on first run.
+Before updating an existing installation, copy the Mistral and Groq keys you use to a password manager. Alfred does not carry removed key fields into the new configuration. After importing the update, paste each key into the matching **Transcription API Key** or **Cleanup API Key** field. If the same provider handles both steps, paste its key into both fields.
 
-In the Workflow’s Configuration, transcription and cleanup have separate provider settings. By default, Mistral receives your audio for transcription and the resulting text for cleanup. If you choose Groq for either step, Groq receives the audio or text for that step.
+In **Configure Workflow**, choose a transcription provider and enter its key. For ElevenLabs, this is the only ElevenLabs setup required. Whisper Alfred uses Scribe v3 automatically. Choose a cleanup provider and enter its key, or turn **Enable Cleanup** off. Replace a stage's key when changing that stage to a different cloud provider. Before sending audio or text with a key for a new provider, Whisper Alfred asks you to confirm the provider and stage.
+
+Each provider dropdown selects the hosted endpoint automatically. The **Local Transcribe URL** is used only for Local transcription. The **Local Cleanup URL** is used only for Local cleanup. Edit either address only when your local server uses a different endpoint.
 
 To keep both steps on your Mac, select **Local** for transcription and run a local OpenAI-compatible transcription server, such as `whisper-server`. Turn off cleanup or set its provider to **Local** and run a local LLM server, such as Ollama or LM Studio. Selecting **Local** for transcription alone still allows a configured cloud cleanup provider to receive your transcript.
+
+Ensure Alfred has microphone access under **System Settings → Privacy &amp; Security → Microphone**. macOS will also prompt for Microphone permissions on first run.
 
 ## Usage
 
@@ -674,7 +678,7 @@ Audio-only removal keeps transcript text. A full purge asks for confirmation and
 
 ![Pruning stored recordings](images/prune.png)
 
-Customize providers, API keys, endpoints, keyword prefix, audio format, and retention limits in the Workflow’s Configuration.
+Customize providers, API keys, local URLs, keyword prefix, audio format, and retention limits in the Workflow’s Configuration.
 </string>
 	<key>uidata</key>
 	<dict>
@@ -831,30 +835,13 @@ Customize providers, API keys, endpoints, keyword prefix, audio format, and rete
 			<key>config</key>
 			<dict>
 				<key>default</key>
-				<string>whisper</string>
-				<key>placeholder</key>
-				<string>whisper</string>
-				<key>required</key>
-				<false/>
-				<key>trim</key>
-				<true/>
-			</dict>
-			<key>description</key>
-			<string>Keyword prefix to start dictation and access history, cancel, open, or prune commands.</string>
-			<key>label</key>
-			<string>Dictation Keyword</string>
-			<key>type</key>
-			<string>textfield</string>
-			<key>variable</key>
-			<string>WHISPER_KEYWORD</string>
-		</dict>
-		<dict>
-			<key>config</key>
-			<dict>
-				<key>default</key>
 				<string>mistral</string>
 				<key>pairs</key>
 				<array>
+					<array>
+						<string>ElevenLabs</string>
+						<string>elevenlabs</string>
+					</array>
 					<array>
 						<string>Groq</string>
 						<string>groq</string>
@@ -870,7 +857,7 @@ Customize providers, API keys, endpoints, keyword prefix, audio format, and rete
 				</array>
 			</dict>
 			<key>description</key>
-			<string>Set this to one of the supported cloud providers or use a local inference endpoint (requires additional setup).</string>
+			<string>Choose where recorded audio is transcribed. Hosted providers use their built-in endpoint.</string>
 			<key>label</key>
 			<string>Transcription Provider</string>
 			<key>type</key>
@@ -884,20 +871,20 @@ Customize providers, API keys, endpoints, keyword prefix, audio format, and rete
 				<key>default</key>
 				<string></string>
 				<key>placeholder</key>
-				<string>Leave empty for provider default</string>
+				<string>API key for selected provider</string>
 				<key>required</key>
 				<false/>
 				<key>trim</key>
 				<true/>
 			</dict>
 			<key>description</key>
-			<string>Optional model identifier override. Leave empty to use provider default: whisper-large-v3-turbo (Groq), voxtral-mini-latest (Mistral), local (Local).</string>
+			<string>Key for the selected cloud provider. Replace it when switching providers. Before first use with a new provider, Whisper Alfred asks you to confirm that the key belongs to that provider.</string>
 			<key>label</key>
-			<string>Transcription Model</string>
+			<string>Transcription API Key</string>
 			<key>type</key>
 			<string>textfield</string>
 			<key>variable</key>
-			<string>TRANSCRIPTION_MODEL</string>
+			<string>TRANSCRIPTION_API_KEY</string>
 		</dict>
 		<dict>
 			<key>config</key>
@@ -912,55 +899,13 @@ Customize providers, API keys, endpoints, keyword prefix, audio format, and rete
 				<true/>
 			</dict>
 			<key>description</key>
-			<string>Endpoint URL for local transcription servers (Whisper.cpp, Faster-Whisper, Parakeet).</string>
+			<string>Address of your local transcription server. Used only when Transcription Provider is Local.</string>
 			<key>label</key>
 			<string>Local Transcribe URL</string>
 			<key>type</key>
 			<string>textfield</string>
 			<key>variable</key>
 			<string>PARAKEET_ENDPOINT</string>
-		</dict>
-		<dict>
-			<key>config</key>
-			<dict>
-				<key>default</key>
-				<string></string>
-				<key>placeholder</key>
-				<string></string>
-				<key>required</key>
-				<false/>
-				<key>trim</key>
-				<true/>
-			</dict>
-			<key>description</key>
-			<string>Mistral AI authentication key. Acquire at: https://admin.mistral.ai/organization/api-keys</string>
-			<key>label</key>
-			<string>Mistral API Key</string>
-			<key>type</key>
-			<string>textfield</string>
-			<key>variable</key>
-			<string>MISTRAL_API_KEY</string>
-		</dict>
-		<dict>
-			<key>config</key>
-			<dict>
-				<key>default</key>
-				<string></string>
-				<key>placeholder</key>
-				<string></string>
-				<key>required</key>
-				<false/>
-				<key>trim</key>
-				<true/>
-			</dict>
-			<key>description</key>
-			<string>API key for Groq. Get one here: https://console.groq.com/keys</string>
-			<key>label</key>
-			<string>Groq API Key</string>
-			<key>type</key>
-			<string>textfield</string>
-			<key>variable</key>
-			<string>GROQ_API_KEY</string>
 		</dict>
 		<dict>
 			<key>config</key>
@@ -973,7 +918,7 @@ Customize providers, API keys, endpoints, keyword prefix, audio format, and rete
 				<string></string>
 			</dict>
 			<key>description</key>
-			<string>Run an additional step to fix grammar and remove filler words. This can also use a local LLM or one of the cloud providers.</string>
+			<string>Send transcript text to the selected cleanup provider to fix grammar and remove filler words. Turn this off to paste the raw transcript.</string>
 			<key>label</key>
 			<string>Enable Cleanup</string>
 			<key>type</key>
@@ -1003,7 +948,7 @@ Customize providers, API keys, endpoints, keyword prefix, audio format, and rete
 				</array>
 			</dict>
 			<key>description</key>
-			<string>The model to use for the cleanup step.</string>
+			<string>Choose where transcript text is cleaned up. Cloud cleanup uses this provider's built-in endpoint. Local transcription can still send text here.</string>
 			<key>label</key>
 			<string>Cleanup Provider</string>
 			<key>type</key>
@@ -1017,43 +962,20 @@ Customize providers, API keys, endpoints, keyword prefix, audio format, and rete
 				<key>default</key>
 				<string></string>
 				<key>placeholder</key>
-				<string>Leave empty for provider default</string>
+				<string>API key for selected provider</string>
 				<key>required</key>
 				<false/>
 				<key>trim</key>
 				<true/>
 			</dict>
 			<key>description</key>
-			<string>Optional model identifier override. Leave empty to use provider default: mistral-small-latest (Mistral), llama-3.1-8b-instant (Groq), llama3.2 (Local).</string>
+			<string>Key for the selected cloud provider. Replace it when switching providers. Before first use with a new provider, Whisper Alfred asks you to confirm that the key belongs to that provider.</string>
 			<key>label</key>
-			<string>Cleanup Model</string>
+			<string>Cleanup API Key</string>
 			<key>type</key>
 			<string>textfield</string>
 			<key>variable</key>
-			<string>CLEANUP_MODEL</string>
-		</dict>
-		<dict>
-			<key>config</key>
-			<dict>
-				<key>default</key>
-				<string></string>
-				<key>placeholder</key>
-				<string>Leave empty for default cleanup prompt</string>
-				<key>required</key>
-				<false/>
-				<key>trim</key>
-				<true/>
-				<key>verticalsize</key>
-				<integer>4</integer>
-			</dict>
-			<key>description</key>
-			<string>Optional custom system prompt overriding the default cleanup rules.</string>
-			<key>label</key>
-			<string>Cleanup Prompt</string>
-			<key>type</key>
-			<string>textarea</string>
-			<key>variable</key>
-			<string>CLEANUP_SYSTEM_PROMPT</string>
+			<string>CLEANUP_API_KEY</string>
 		</dict>
 		<dict>
 			<key>config</key>
@@ -1061,20 +983,41 @@ Customize providers, API keys, endpoints, keyword prefix, audio format, and rete
 				<key>default</key>
 				<string>http://127.0.0.1:11434/v1/chat/completions</string>
 				<key>placeholder</key>
-				<string></string>
+				<string>http://127.0.0.1:11434/v1/chat/completions</string>
 				<key>required</key>
 				<false/>
 				<key>trim</key>
 				<true/>
 			</dict>
 			<key>description</key>
-			<string>Endpoint for using local LLM Cleanup, e.g. via LM Studio or Ollama. Example: http://127.0.0.1:11434/v1/chat/completions</string>
+			<string>Address of your local cleanup server. Used only when Cleanup Provider is Local.</string>
 			<key>label</key>
 			<string>Local Cleanup URL</string>
 			<key>type</key>
 			<string>textfield</string>
 			<key>variable</key>
 			<string>LOCAL_CLEANUP_ENDPOINT</string>
+		</dict>
+		<dict>
+			<key>config</key>
+			<dict>
+				<key>default</key>
+				<string>whisper</string>
+				<key>placeholder</key>
+				<string>whisper</string>
+				<key>required</key>
+				<false/>
+				<key>trim</key>
+				<true/>
+			</dict>
+			<key>description</key>
+			<string>Keyword prefix to start dictation and access history, cancel, open, or prune commands.</string>
+			<key>label</key>
+			<string>Dictation Keyword</string>
+			<key>type</key>
+			<string>textfield</string>
+			<key>variable</key>
+			<string>WHISPER_KEYWORD</string>
 		</dict>
 		<dict>
 			<key>config</key>
@@ -1165,9 +1108,76 @@ Customize providers, API keys, endpoints, keyword prefix, audio format, and rete
 			<key>variable</key>
 			<string>MAX_RECORDINGS</string>
 		</dict>
+		<dict>
+			<key>config</key>
+			<dict>
+				<key>default</key>
+				<string></string>
+				<key>placeholder</key>
+				<string>Leave empty for provider default</string>
+				<key>required</key>
+				<false/>
+				<key>trim</key>
+				<true/>
+			</dict>
+			<key>description</key>
+			<string>Scribe v3 is selected automatically for ElevenLabs. This optional model override applies to Mistral, Groq, and Local.</string>
+			<key>label</key>
+			<string>Transcription Model</string>
+			<key>type</key>
+			<string>textfield</string>
+			<key>variable</key>
+			<string>TRANSCRIPTION_MODEL</string>
+		</dict>
+		<dict>
+			<key>config</key>
+			<dict>
+				<key>default</key>
+				<string></string>
+				<key>placeholder</key>
+				<string>Leave empty for provider default</string>
+				<key>required</key>
+				<false/>
+				<key>trim</key>
+				<true/>
+			</dict>
+			<key>description</key>
+			<string>Optional cleanup model identifier override. Leave empty to use the selected provider's default.</string>
+			<key>label</key>
+			<string>Cleanup Model</string>
+			<key>type</key>
+			<string>textfield</string>
+			<key>variable</key>
+			<string>CLEANUP_MODEL</string>
+		</dict>
+		<dict>
+			<key>config</key>
+			<dict>
+				<key>default</key>
+				<string></string>
+				<key>placeholder</key>
+				<string>Leave empty for default cleanup prompt</string>
+				<key>required</key>
+				<false/>
+				<key>trim</key>
+				<true/>
+				<key>verticalsize</key>
+				<integer>4</integer>
+			</dict>
+			<key>description</key>
+			<string>Optional custom system prompt overriding the default cleanup rules.</string>
+			<key>label</key>
+			<string>Cleanup Prompt</string>
+			<key>type</key>
+			<string>textarea</string>
+			<key>variable</key>
+			<string>CLEANUP_SYSTEM_PROMPT</string>
+		</dict>
 	</array>
 	<key>variablesdontexport</key>
 	<array>
+		<string>TRANSCRIPTION_API_KEY</string>
+		<string>CLEANUP_API_KEY</string>
 		<string>MISTRAL_API_KEY</string>
 		<string>GROQ_API_KEY</string>
 	</array>

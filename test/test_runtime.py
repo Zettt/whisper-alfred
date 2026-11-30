@@ -38,6 +38,9 @@ import os
 import sys
 with open({str(self.messages)!r}, "a") as log:
     print(sys.argv[-1], file=log)
+if '"Use Key"' in sys.argv[-2] and os.getenv("TEST_CONFIRM_PROVIDER") == "yes":
+    print("Use Key")
+    sys.exit(0)
 if "display dialog" in sys.argv[-2] and os.getenv("TEST_CONFIRM_PURGE") != "yes":
     print("User canceled. (-128)", file=sys.stderr)
     sys.exit(1)
@@ -83,6 +86,10 @@ while True:
         requests = self.requests
 
         class Provider(BaseHTTPRequestHandler):
+            def do_CONNECT(self):
+                requests.append((self.path, b""))
+                self.send_error(502, "Cloud requests are disabled in workflow tests")
+
             def do_POST(self):
                 if self.headers.get("User-Agent") != "Whisper-Alfred":
                     self.send_error(403, "Expected the workflow's HTTP client identity")
@@ -166,6 +173,30 @@ while True:
         self.assertTrue((self.recordings / recording / "audio.m4a").exists())
         self.assertEqual(len(self.requests), 1)
 
+    def test_hosted_transcription_requires_confirmation_before_connecting(self):
+        self.stub_provider()
+        self.env.update(
+            TRANSCRIPTION_PROVIDER="elevenlabs",
+            TRANSCRIPTION_API_KEY="dummy-elevenlabs-key",
+            https_proxy=self.env["LOCAL_CLEANUP_ENDPOINT"].rsplit("/", 1)[0],
+        )
+        recording = self.start()
+        mode, message = self.result("toggle", f"stop:{recording}")
+
+        self.assertEqual(mode, "error")
+        self.assertIn("Transcription API Key was not confirmed", message)
+        self.assertTrue((self.recordings / recording / "audio.m4a").exists())
+        self.assertEqual(self.requests, [])
+
+        self.env["TEST_CONFIRM_PROVIDER"] = "yes"
+        recording = self.start()
+        mode, message = self.result("toggle", f"stop:{recording}")
+
+        self.assertEqual(mode, "error")
+        self.assertIn("Could not get a valid response from elevenlabs", message)
+        self.assertTrue((self.recordings / recording / "audio.m4a").exists())
+        self.assertEqual(self.requests, [("api.elevenlabs.io:443", b"")])
+
     def test_cleanup_failure_pastes_raw_text(self):
         self.stub_provider(cleanup=None)
         recording = self.start()
@@ -179,7 +210,7 @@ while True:
         recording = self.start()
         self.assertEqual(self.result("toggle", f"stop:{recording}"), ("paste", "raw transcript"))
         self.assertEqual([path for path, _ in self.requests], ["/transcribe"])
-        self.assertIn("GROQ_API_KEY", self.messages.read_text())
+        self.assertIn("Cleanup API Key", self.messages.read_text())
 
     def test_disabled_cleanup_skips_endpoint(self):
         self.stub_provider()
@@ -358,9 +389,30 @@ class PackageTest(unittest.TestCase):
             self.assertEqual(plist["version"], (ROOT / "VERSION").read_text().strip())
             self.assertEqual(plist["readme"], (ROOT / "workflow" / "README.md").read_text())
             self.assertEqual(json.loads(archive.read("history.alfredui/resources/history_data.json")), [])
-            keys = {"MISTRAL_API_KEY", "GROQ_API_KEY"}
+            keys = {"TRANSCRIPTION_API_KEY", "CLEANUP_API_KEY", "MISTRAL_API_KEY", "GROQ_API_KEY"}
             self.assertTrue(keys <= set(plist["variablesdontexport"]))
-            for setting in plist["userconfigurationconfig"]:
+            configuration = plist["userconfigurationconfig"]
+            variables = [setting["variable"] for setting in configuration]
+            transcription = variables.index("TRANSCRIPTION_PROVIDER")
+            cleanup = variables.index("CLEANUP_PROVIDER")
+            self.assertEqual(variables[transcription + 1], "TRANSCRIPTION_API_KEY")
+            self.assertEqual(variables[cleanup + 1], "CLEANUP_API_KEY")
+            transcription_options = dict(configuration[transcription]["config"]["pairs"])
+            cleanup_options = dict(configuration[cleanup]["config"]["pairs"])
+            self.assertEqual(transcription_options.get("ElevenLabs"), "elevenlabs")
+            self.assertNotIn("ElevenLabs", cleanup_options)
+            self.assertEqual(variables, [
+                "TRANSCRIPTION_PROVIDER", "TRANSCRIPTION_API_KEY", "PARAKEET_ENDPOINT",
+                "ENABLE_CLEANUP", "CLEANUP_PROVIDER", "CLEANUP_API_KEY", "LOCAL_CLEANUP_ENDPOINT",
+                "WHISPER_KEYWORD", "AUDIO_FORMAT", "MAX_RECORDING_DURATION", "RETENTION_DAYS",
+                "MAX_RECORDINGS", "TRANSCRIPTION_MODEL", "CLEANUP_MODEL", "CLEANUP_SYSTEM_PROMPT",
+            ])
+            defaults = {setting["variable"]: setting["config"]["default"] for setting in configuration}
+            self.assertEqual(defaults["TRANSCRIPTION_PROVIDER"], "mistral")
+            self.assertEqual(defaults["CLEANUP_PROVIDER"], "mistral")
+            self.assertEqual(defaults["PARAKEET_ENDPOINT"], "http://127.0.0.1:8080/v1/audio/transcriptions")
+            self.assertEqual(defaults["LOCAL_CLEANUP_ENDPOINT"], "http://127.0.0.1:11434/v1/chat/completions")
+            for setting in configuration:
                 if setting["variable"] in keys:
                     self.assertEqual(setting["config"]["default"], "")
             self.assertIn("runtime/launch", names)

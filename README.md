@@ -8,6 +8,8 @@ For a standalone install, use Homebrew to install Python 3.12 or newer and `ffmp
 brew install python3 ffmpeg
 ```
 
+Before updating an existing installation, copy any Mistral and Groq API keys you use to a password manager. Alfred drops saved values for configuration fields removed by an update. After importing the new version, enter the keys in the new **Transcription API Key** and **Cleanup API Key** fields. If one provider handles both stages, paste the same key into both fields.
+
 Double-click `Whisper Alfred.alfredworkflow` in Finder (built at the repository root via `./scripts/package.sh` or downloaded from GitHub Releases) to import or update the workflow in Alfred.
 
 *Note: macOS will prompt for Microphone permissions on first run. Ensure Alfred has microphone access under System Settings → Privacy & Security → Microphone.*
@@ -37,17 +39,18 @@ Audio-only pruning preserves transcript text. A full purge needs confirmation an
 - ⚡ **Hotkey Toggle:** Press once to start recording, press again to transcribe and paste into your frontmost app.
 - 🪟 **Floating Status HUD:** Borderless Alfred UI window (`hud.alfredui`) displaying live recording duration, pipeline stage (`Recording...`, `Transcribing...`, `Polishing...`), Stop (<kbd>↩︎</kbd>), and Cancel (<kbd>⎋</kbd>) buttons. Drag the HUD to any screen position (such as top-center under the notch); Alfred saves that position for subsequent recordings.
 - 📜 **Transcript History Browser:** Searchable Alfred UI browser (`history.alfredui`) with side-by-side polished and raw transcripts, audio playback, clipboard copy, and entry deletion.
-- 🌐 **Multi-Provider Support:** Switch between Mistral AI, Groq Cloud, and offline Local AI for both transcription and cleanup.
+- 🌐 **Provider Choices:** Use Mistral or Groq for transcription and cleanup, ElevenLabs for transcription, or Local for either step.
 - ✨ **LLM Text Cleanup:** Fixes grammar, removes filler words (*um, uh*), and cleans punctuation before pasting.
 - 🔒 **Offline Local Mode:** Run speech recognition locally on Apple Silicon Metal GPU.
 - 🧹 **Configurable Retention:** Prunes recordings older than `RETENTION_DAYS` (default: 30 days) and optionally caps stored recordings via `MAX_RECORDINGS`.
 
-## Cloud Setup (Mistral AI & Groq Cloud)
+## Cloud Setup
 
 Cloud providers offer fast setup and high accuracy:
 
 - **Mistral AI:** Recommended for EU data residency (`voxtral-mini-latest` for transcription, `mistral-small-latest` for cleanup). Get key at [Mistral Console](https://admin.mistral.ai/organization/api-keys).
 - **Groq Cloud:** Recommended for maximum speed and generous free tier (`whisper-large-v3-turbo` for transcription, `llama-3.1-8b-instant` for cleanup). Get key at [Groq Console](https://console.groq.com/keys).
+- **ElevenLabs:** Available for transcription using Scribe v3. Enter your ElevenLabs key in **Transcription API Key**.
 
 The transcription provider receives audio; the cleanup provider receives text. Both default to Mistral. If transcription fails, the workflow keeps the audio and pastes nothing. If cleanup fails, it notifies you and pastes the raw transcript.
 
@@ -63,25 +66,25 @@ To keep the entire workflow local, choose **Local** for transcription and choose
 
 ## Workflow Configuration
 
-Set provider keys, endpoints, models, and retention settings in the Workflow’s Configuration:
+Configure each stage separately in Alfred's **Configure Workflow** dialog. Provider dropdowns choose the hosted endpoint automatically. Each stage has its own API key field. Replace that field's key when switching providers. Before first use with a key and provider combination, Whisper Alfred asks you to confirm the provider and stage. If both stages use one provider, enter its key in both fields.
 
-| Environment Variable | Default Value | Description |
+| Setting | Default | Description |
 | --- | --- | --- |
-| **`WHISPER_KEYWORD`** | `whisper` | Keyword prefix for all dictation and management commands. |
-| **`TRANSCRIPTION_PROVIDER`** | `mistral` | Transcription backend (`mistral`, `groq`, or `local`). |
-| **`TRANSCRIPTION_MODEL`** | *(provider default)* | Override default transcription model string. |
-| **`PARAKEET_ENDPOINT`** | `http://127.0.0.1:8080/v1/audio/transcriptions` | Endpoint URL for local server transcription. |
-| **`MISTRAL_API_KEY`** | *(empty)* | API Key for Mistral AI backend. |
-| **`GROQ_API_KEY`** | *(empty)* | API Key for Groq Cloud backend. |
-| **`ENABLE_CLEANUP`** | `true` | Run LLM post-processing to fix grammar and remove filler words. |
-| **`CLEANUP_PROVIDER`** | `mistral` | LLM cleanup backend (`mistral`, `groq`, or `local`). |
-| **`CLEANUP_MODEL`** | *(provider default)* | Override default LLM text cleanup model string. |
-| **`CLEANUP_SYSTEM_PROMPT`** | *(default prompt)* | Optional custom system prompt overriding default cleanup rules. |
-| **`LOCAL_CLEANUP_ENDPOINT`** | `http://127.0.0.1:11434/v1/chat/completions` | Endpoint URL for local LLM cleanup (Ollama / LM Studio). |
-| **`AUDIO_FORMAT`** | `m4a` | Audio recording container format (`m4a` or `wav`). |
-| **`MAX_RECORDING_DURATION`** | `600` | Maximum recording length in seconds (`0` disables limit). |
-| **`RETENTION_DAYS`** | `30` | Days to keep local audio recordings and metadata sidecars before auto-pruning. |
-| **`MAX_RECORDINGS`** | `0` | Maximum number of recent recordings to retain on disk (`0` disables cap). |
+| **Transcription Provider** | Mistral | Where recorded audio is transcribed (`mistral`, `groq`, `elevenlabs`, or `local`). |
+| **Transcription API Key** | *(empty)* | Key for the selected cloud transcription provider. |
+| **Local Transcribe URL** | `http://127.0.0.1:8080/v1/audio/transcriptions` | Local transcription server address. Used only when transcription is Local. |
+| **Enable Cleanup** | `true` | Run cleanup on transcript text before pasting. |
+| **Cleanup Provider** | Mistral | Where transcript text is cleaned (`mistral`, `groq`, or `local`). |
+| **Cleanup API Key** | *(empty)* | Key for the selected cloud cleanup provider. |
+| **Local Cleanup URL** | `http://127.0.0.1:11434/v1/chat/completions` | Local cleanup server address. Used only when cleanup is Local. |
+| **Dictation Keyword** | `whisper` | Keyword prefix for dictation and management commands. |
+| **Audio Format** | `m4a` | Audio recording container (`m4a` or `wav`). |
+| **Max Recording (s)** | `600` | Recording length limit in seconds. Set to `0` to disable. |
+| **Retention Days** | `30` | Days to keep local recordings before automatic pruning. |
+| **Max Recordings** | `0` | Maximum recent recordings to keep. Set to `0` for no count limit. |
+| **Transcription Model** | *(provider default)* | Advanced model override for Mistral, Groq, or Local. ElevenLabs uses Scribe v3 automatically. |
+| **Cleanup Model** | *(provider default)* | Advanced cleanup model override. |
+| **Cleanup Prompt** | *(default prompt)* | Advanced custom system prompt for cleanup. |
 
 ## Development & Packaging
 

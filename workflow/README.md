@@ -2,11 +2,15 @@
 
 The workflow needs Homebrew Python 3.12 or newer and uses `ffmpeg` to record audio. For Gallery installs, use [Alfred’s dependency manager](https://www.alfredapp.com/help/kb/dependencies/). For standalone installs, see the [GitHub setup instructions](https://github.com/Zettt/whisper-alfred#setup).
 
-Ensure Alfred has microphone access under **System Settings → Privacy & Security → Microphone**. macOS will also prompt for Microphone permissions on first run.
+Before updating an existing installation, copy the Mistral and Groq keys you use to a password manager. Alfred does not carry removed key fields into the new configuration. After importing the update, paste each key into the matching **Transcription API Key** or **Cleanup API Key** field. If the same provider handles both steps, paste its key into both fields.
 
-In the Workflow’s Configuration, transcription and cleanup have separate provider settings. By default, Mistral receives your audio for transcription and the resulting text for cleanup. If you choose Groq for either step, Groq receives the audio or text for that step.
+In **Configure Workflow**, choose a transcription provider and enter its key. For ElevenLabs, this is the only ElevenLabs setup required. Whisper Alfred uses Scribe v3 automatically. Choose a cleanup provider and enter its key, or turn **Enable Cleanup** off. Replace a stage's key when changing that stage to a different cloud provider. Before sending audio or text with a key for a new provider, Whisper Alfred asks you to confirm the provider and stage.
+
+Each provider dropdown selects the hosted endpoint automatically. The **Local Transcribe URL** is used only for Local transcription. The **Local Cleanup URL** is used only for Local cleanup. Edit either address only when your local server uses a different endpoint.
 
 To keep both steps on your Mac, select **Local** for transcription and run a local OpenAI-compatible transcription server, such as `whisper-server`. Turn off cleanup or set its provider to **Local** and run a local LLM server, such as Ollama or LM Studio. Selecting **Local** for transcription alone still allows a configured cloud cleanup provider to receive your transcript.
+
+Ensure Alfred has microphone access under **System Settings → Privacy & Security → Microphone**. macOS will also prompt for Microphone permissions on first run.
 
 ## Usage
 
@@ -30,4 +34,4 @@ Audio-only removal keeps transcript text. A full purge asks for confirmation and
 
 ![Pruning stored recordings](images/prune.png)
 
-Customize providers, API keys, endpoints, keyword prefix, audio format, and retention limits in the Workflow’s Configuration.
+Customize providers, API keys, local URLs, keyword prefix, audio format, and retention limits in the Workflow’s Configuration.

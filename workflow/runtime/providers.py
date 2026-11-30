@@ -2,13 +2,19 @@
 
 import json
 import os
+import subprocess
+from contextlib import contextmanager
+from hashlib import sha256
 from urllib.error import HTTPError, URLError
 from urllib.request import HTTPRedirectHandler, ProxyHandler, Request, build_opener
 from uuid import uuid4
 
+import library
+
 TRANSCRIPTION = {
     "mistral": ("https://api.mistral.ai/v1/audio/transcriptions", "voxtral-mini-latest"),
     "groq": ("https://api.groq.com/openai/v1/audio/transcriptions", "whisper-large-v3-turbo"),
+    "elevenlabs": ("https://api.elevenlabs.io/v1/speech-to-text", "scribe_v3"),
     "local": ("http://127.0.0.1:8080/v1/audio/transcriptions", "local"),
 }
 CLEANUP = {
@@ -36,6 +42,65 @@ class NoRedirect(HTTPRedirectHandler):
         return None
 
 
+@contextmanager
+def key_confirmations():
+    path = library.DATA / "provider-keys.json"
+    with library.locked(library.DATA / ".provider-keys.lock"):
+        try:
+            confirmed = library.read_json(path, {})
+        except ValueError:
+            raise ProviderError("Could not read the saved API key confirmations.") from None
+        if not isinstance(confirmed, dict):
+            raise ProviderError("Could not read the saved API key confirmations.")
+        yield path, confirmed
+
+
+def cloud_key(stage, provider):
+    field = f"{stage.title()} API Key"
+    token = os.environ.get(f"{stage}_API_KEY", "").strip()
+    if not token:
+        raise ProviderError(f"Set {field} in Configure Workflow.")
+    fingerprint = sha256(token.encode()).hexdigest()
+    with key_confirmations() as (path, confirmed):
+        previous = confirmed.get(fingerprint)
+        if previous == provider:
+            return token
+        if previous is not None:
+            raise ProviderError(f"Replace {field} with a key for {provider} in Configure Workflow.")
+        confirm_key(field, provider)
+        confirmed[fingerprint] = provider
+        library.write_json(path, confirmed)
+    return token
+
+
+def forget_rejected_key(token, provider):
+    fingerprint = sha256(token.encode()).hexdigest()
+    with key_confirmations() as (path, confirmed):
+        if confirmed.get(fingerprint) == provider:
+            del confirmed[fingerprint]
+            library.write_json(path, confirmed)
+
+
+def confirm_key(field, provider):
+    message = f"Does the key in {field} belong to {provider}?"
+    try:
+        result = subprocess.run(
+            [os.environ.get("WHISPER_OSASCRIPT") or "/usr/bin/osascript", "-e",
+             ('on run argv\n'
+              'set alfredApp to "com.runningwithcrayons.Alfred"\n'
+              'tell application id alfredApp to activate\n'
+              'set answer to display dialog (item 1 of argv) buttons {"Cancel", "Use Key"} '
+              'default button "Cancel" cancel button "Cancel" with title "Whisper Alfred" giving up after 18\n'
+              'if gave up of answer then return ""\n'
+              'return button returned of answer\nend run'), message],
+            text=True, capture_output=True, check=False, timeout=20,
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        raise ProviderError(f"Could not confirm {field} for {provider} in Alfred.") from None
+    if result.returncode or result.stdout.strip() != "Use Key":
+        raise ProviderError(f"{field} was not confirmed for {provider}. Check it in Configure Workflow.")
+
+
 def configuration(stage, table):
     provider = os.environ.get(f"{stage}_PROVIDER") or "mistral"
     if stage == "TRANSCRIPTION" and provider == "parakeet":
@@ -43,8 +108,8 @@ def configuration(stage, table):
     if provider not in table:
         raise ProviderError(f"Unknown {stage.lower()} provider: {provider}.")
     endpoint, default_model = table[provider]
-    model = os.environ.get(f"{stage}_MODEL") or default_model
-    other_models = {value[1] for key, value in table.items() if key != provider}
+    model = default_model if provider == "elevenlabs" else os.environ.get(f"{stage}_MODEL") or default_model
+    other_models = {value[1] for key, value in table.items() if key not in {provider, "elevenlabs"}}
     if stage == "TRANSCRIPTION" and provider != "groq":
         other_models.add("whisper-large-v3")
     if model in other_models:
@@ -56,18 +121,16 @@ def configuration(stage, table):
         else:
             endpoint = os.environ.get("LOCAL_CLEANUP_ENDPOINT") or endpoint
         return provider, endpoint, model, "local" if stage == "CLEANUP" else ""
-    key = f"{provider.upper()}_API_KEY"
-    token = os.environ.get(key)
-    if not token:
-        raise ProviderError(f"Set {key} in the Workflow’s Configuration.")
-    return provider, endpoint, model, token
+    return provider, endpoint, model, cloud_key(stage, provider)
 
 
 def request(endpoint, provider, token, content_type, body):
     if not endpoint.startswith(("http://", "https://")):
         raise ProviderError(f"{provider}: expected an HTTP or HTTPS endpoint.")
     headers = {"Content-Type": content_type, "User-Agent": "Whisper-Alfred"}
-    if token:
+    if provider == "elevenlabs":
+        headers["xi-api-key"] = token
+    elif token:
         headers["Authorization"] = f"Bearer {token}"
     opener = build_opener(NoRedirect(), ProxyHandler({})) if provider == "local" else build_opener(NoRedirect())
     try:
@@ -75,7 +138,10 @@ def request(endpoint, provider, token, content_type, body):
             result = json.load(response)
     except HTTPError as error:
         with error:
-            raise ProviderError(f"{provider} returned HTTP {error.code}.") from None
+            status = error.code
+        if status == 401 and provider != "local":
+            forget_rejected_key(token, provider)
+        raise ProviderError(f"{provider} returned HTTP {status}.") from None
     except (URLError, TimeoutError, ValueError):
         raise ProviderError(f"Could not get a valid response from {provider}.") from None
     if not isinstance(result, dict) or result.get("error"):
@@ -86,7 +152,7 @@ def request(endpoint, provider, token, content_type, body):
 def transcribe(audio):
     provider, endpoint, model, token = configuration("TRANSCRIPTION", TRANSCRIPTION)
     boundary = uuid4().hex
-    fields = {"model": model}
+    fields = {"model_id" if provider == "elevenlabs" else "model": model}
     if provider == "groq":
         fields["response_format"] = "json"
     parts = [f'--{boundary}\r\nContent-Disposition: form-data; name="{key}"\r\n\r\n{value}\r\n'.encode()

@@ -57,11 +57,13 @@ with plist_path.open("rb") as f:
 cfg = {item["variable"]: item for item in plist.get("userconfigurationconfig", [])}
 dont_export = set(plist.get("variablesdontexport", []))
 
-for key in ("MISTRAL_API_KEY", "GROQ_API_KEY"):
+for key in ("TRANSCRIPTION_API_KEY", "CLEANUP_API_KEY"):
     default_val = cfg.get(key, {}).get("config", {}).get("default", "")
     if default_val != "":
         print(f"Error: {key} has a non-empty default in info.plist", file=sys.stderr)
         sys.exit(1)
+
+for key in ("TRANSCRIPTION_API_KEY", "CLEANUP_API_KEY", "MISTRAL_API_KEY", "GROQ_API_KEY"):
     if key not in dont_export:
         print(f"Error: {key} is missing from variablesdontexport", file=sys.stderr)
         sys.exit(1)

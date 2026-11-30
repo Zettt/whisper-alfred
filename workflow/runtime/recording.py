@@ -112,7 +112,7 @@ def control(action, target=""):
         if result["phase"] == "failed":
             raise ValueError(result["error"])
         return ("start", f"HUD:{entry.name}") if result["phase"] in {"recording", "limit"} else ("noop", "")
-    result = wait_for(entry, {"ready", "failed", "discarded"}, 150)
+    result = wait_for(entry, {"ready", "failed", "discarded"}, 190)
     if result["phase"] == "failed":
         raise ValueError(result["error"])
     if result["phase"] == "ready":
