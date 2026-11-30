@@ -644,41 +644,39 @@
 	<key>readme</key>
 	<string>## Setup
 
-The workflow needs Homebrew Python 3.12 or newer and uses `ffmpeg` to record audio. For Gallery installs, use [Alfred’s dependency manager](https://www.alfredapp.com/help/kb/dependencies/). For standalone installs, see the [GitHub setup instructions](https://github.com/Zettt/whisper-alfred#setup).
-
-Before updating an existing installation, copy the Mistral and Groq keys you use to a password manager. Alfred does not carry removed key fields into the new configuration. After importing the update, paste each key into the matching **Transcription API Key** or **Cleanup API Key** field. If the same provider handles both steps, paste its key into both fields.
-
-In **Configure Workflow**, choose a transcription provider and enter its key. For ElevenLabs, this is the only ElevenLabs setup required. Whisper Alfred uses Scribe v3 automatically. Choose a cleanup provider and enter its key, or turn **Enable Cleanup** off. Replace a stage's key when changing that stage to a different cloud provider. Before sending audio or text with a key for a new provider, Whisper Alfred asks you to confirm the provider and stage.
-
-Each provider dropdown selects the hosted endpoint automatically. The **Local Transcribe URL** is used only for Local transcription. The **Local Cleanup URL** is used only for Local cleanup. Edit either address only when your local server uses a different endpoint.
-
-To keep both steps on your Mac, select **Local** for transcription and run a local OpenAI-compatible transcription server, such as `whisper-server`. Turn off cleanup or set its provider to **Local** and run a local LLM server, such as Ollama or LM Studio. Selecting **Local** for transcription alone still allows a configured cloud cleanup provider to receive your transcript.
-
-Ensure Alfred has microphone access under **System Settings → Privacy &amp; Security → Microphone**. macOS will also prompt for Microphone permissions on first run.
+Run `whisper` once to start a recording. macOS should then ask for microphone access. If you don’t see the prompt, check **System Settings → Privacy &amp; Security → Microphone** and enable Alfred if it’s listed.
 
 ## Usage
 
-Dictate text into any active application via the `whisper` keyword. Trigger once to start recording, and trigger again to stop, transcribe, clean up, and paste into the frontmost application.
+Dictate into the active app via the `whisper` keyword. Run it once to start recording and again to stop and paste the transcript. You can also stop or cancel from the Alfred recording window using the shortcuts below.
 
-![Recording status HUD](images/hud.png)
+![Whisper Alfred recording window with Stop and Cancel buttons](images/hud.png)
 
-Configure the Hotkey for faster triggering. While recording, the status HUD shows progress and lets you stop or cancel:
+* &lt;kbd&gt;↩&lt;/kbd&gt; Stop recording and paste the transcript.
+* &lt;kbd&gt;⎋&lt;/kbd&gt; Cancel the recording and discard the audio.
 
-* &lt;kbd&gt;↩&lt;/kbd&gt; Stop recording, transcribe, and paste.
-* &lt;kbd&gt;⎋&lt;/kbd&gt; Cancel recording and discard audio.
+Configure the Hotkey for faster triggering. If you reach the recording limit, choose **Transcribe** or **Discard**.
 
-If the recording reaches the configured time limit, choose **Transcribe** or **Discard** in the HUD. Audio is kept on your Mac until you choose.
+### Supported providers
 
-Alternatively, browse past transcripts via the `whisper history` keyword.
+Choose a provider for each step in the Workflow’s Configuration.
 
-![Transcript history browser](images/history.png)
+- **Transcription** sends your recording to Mistral, Groq, ElevenLabs (Scribe v3), or a local server.
+- **Cleanup** is optional and sends the transcript text to Mistral, Groq, or a local server.
 
-Manage stored recordings via the `whisper cancel`, `whisper open`, and `whisper prune` keywords.
-Audio-only removal keeps transcript text. A full purge asks for confirmation and leaves archived entries alone.
+To keep audio and text on your Mac, choose **Local** for both stages or use Local transcription with cleanup off. See [local setup](https://github.com/Zettt/whisper-alfred#local-setup).
 
-![Pruning stored recordings](images/prune.png)
+### Recordings and history
 
-Customize providers, API keys, local URLs, keyword prefix, audio format, and retention limits in the Workflow’s Configuration.
+Search saved transcripts via the `whisper history` keyword. Copy the raw or cleaned text, play the recording, or delete the entry.
+
+![Transcript history showing raw and cleaned text side by side](images/history.png)
+
+Manage stored recordings via the `whisper prune` keyword. Choose **Delete Audio Files Only** to keep the transcripts. A full purge asks for confirmation and leaves archived recordings in place.
+
+![Alfred menu for pruning and archiving recordings](images/prune.png)
+
+Open the recordings folder in Finder via the `whisper open` keyword.
 </string>
 	<key>uidata</key>
 	<dict>
