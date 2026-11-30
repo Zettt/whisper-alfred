@@ -1,6 +1,6 @@
 # Local transcription and cleanup
 
-Whisper Alfred includes Local providers for transcription and cleanup. This development stack runs both services on the same Mac as Alfred so you can test a complete local dictation.
+Whisper Alfred includes Local providers for transcription and cleanup. The Docker setup runs both services on the same Mac as Alfred.
 
 ## Requirements
 
@@ -11,7 +11,7 @@ Whisper Alfred includes Local providers for transcription and cleanup. This deve
 
 ## Start the services
 
-Run this command from the repository root.
+Download the source ZIP that matches your Alfred workflow from the [GitHub releases page](https://github.com/Zettt/whisper-alfred/releases). Extract it, open Terminal in the extracted folder, and run this command.
 
 ```bash
 ./scripts/local-ai.sh
@@ -25,7 +25,7 @@ The launcher starts Parakeet Ultra and Ollama, downloads the selected models on 
 
 Both services use CPU inside Docker. If Ollama’s model runner is killed during startup, check the Docker engine’s available memory and retry with more memory available.
 
-In Alfred Preferences, set **Transcription Provider** and **Cleanup Provider** to **Local** and check **Enable Cleanup**. Set **Cleanup Model** to the model printed by the launcher. **Local Transcribe URL** and **Local Cleanup URL** default to the URLs above.
+In Alfred Preferences, set **Transcription Provider** to **Local** and leave **Transcription Model** empty. For cleanup, select **Local** under **Cleanup Provider**, check **Enable Cleanup**, and set **Cleanup Model** to the model printed by the launcher. **Local Transcribe URL** and **Local Cleanup URL** default to the URLs above.
 
 Use this command to select Qwen 3.5 4B for cleanup.
 

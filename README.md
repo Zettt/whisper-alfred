@@ -25,6 +25,8 @@ Download `Whisper Alfred.alfredworkflow` from [GitHub Releases](https://github.c
 
 Open **Configure Workflow** in Alfred Preferences → Workflows → Whisper Alfred.
 
+Groq is the default for transcription and cleanup. A Groq API key can be used in both fields.
+
 1. Under **Transcription Provider**, choose Mistral, Groq, or ElevenLabs and paste that service’s key into **Transcription API Key**. ElevenLabs uses Scribe v3.
 2. For your first recording, you can turn **Enable Cleanup** off and paste the raw transcript. To remove filler words and tidy punctuation before pasting, enable cleanup, select Mistral or Groq under **Cleanup Provider**, and enter its key under **Cleanup API Key**. If the same provider handles both stages, you can paste its key into both fields.
 3. Put your cursor in a text field and try the `whisper` keyword. Confirm the provider when Whisper Alfred asks before using a new key.
@@ -35,7 +37,7 @@ The transcription provider receives your audio. Cleanup receives transcript text
 
 ### Local setup
 
-For a ready-to-run local transcription and cleanup stack using Parakeet Ultra and Ollama, see the [local AI setup guide](docs/api-parakeet-local.md). The launcher uses Gemma 4 E2B for cleanup by default and supports Qwen 3.5 4B as an alternative.
+On Apple Silicon, run Parakeet Ultra for local transcription and add Ollama for optional local cleanup. Download the source ZIP for your workflow version from the release page, extract it, and open Terminal in the extracted folder. The setup guide covers Docker, the launcher, and the Alfred settings for Gemma 4 E2B or Qwen 3.5 4B. [Local AI setup guide](docs/api-parakeet-local.md)
 
 ### Other settings
 

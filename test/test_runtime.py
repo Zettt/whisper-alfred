@@ -419,8 +419,8 @@ class PackageTest(unittest.TestCase):
                 "WHISPER_KEYWORD", "AUDIO_FORMAT", "MAX_RECORDING_DURATION", "RETENTION_DAYS", "MAX_RECORDINGS",
             ])
             defaults = {setting["variable"]: setting["config"]["default"] for setting in configuration}
-            self.assertEqual(defaults["TRANSCRIPTION_PROVIDER"], "mistral")
-            self.assertEqual(defaults["CLEANUP_PROVIDER"], "mistral")
+            self.assertEqual(defaults["TRANSCRIPTION_PROVIDER"], "groq")
+            self.assertEqual(defaults["CLEANUP_PROVIDER"], "groq")
             self.assertEqual(defaults["PARAKEET_ENDPOINT"], "http://127.0.0.1:8080/v1/audio/transcriptions")
             self.assertEqual(defaults["LOCAL_CLEANUP_ENDPOINT"], "http://127.0.0.1:11434/v1/chat/completions")
             for setting in configuration:

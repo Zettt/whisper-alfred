@@ -661,10 +661,12 @@ Configure the Hotkey for faster triggering. If you reach the recording limit, ch
 
 Choose a provider for each step in the Workflow’s Configuration.
 
+Groq is the default for both steps. A Groq API key can be used in both fields.
+
 - **Transcription** sends your recording to Mistral, Groq, ElevenLabs (Scribe v3), or a local server.
 - **Cleanup** is optional and sends the transcript text to Mistral, Groq, or a local server.
 
-To keep audio and text on your Mac, choose **Local** for both stages or use Local transcription with cleanup off. See [local setup](https://github.com/Zettt/whisper-alfred#local-setup).
+On Apple Silicon, the Docker setup runs Parakeet Ultra for Local transcription. Leave **Transcription Model** empty. For optional Local cleanup, enter `gemma4:e2b` in **Cleanup Model** or use the model printed by the launcher. [Local setup instructions](https://github.com/Zettt/whisper-alfred#local-setup)
 
 ### Recordings and history
 
@@ -833,7 +835,7 @@ Open the recordings folder in Finder via the `whisper open` keyword.
 			<key>config</key>
 			<dict>
 				<key>default</key>
-				<string>mistral</string>
+				<string>groq</string>
 				<key>pairs</key>
 				<array>
 					<array>
@@ -918,7 +920,7 @@ Open the recordings folder in Finder via the `whisper open` keyword.
 				<true/>
 			</dict>
 			<key>description</key>
-			<string>Scribe v3 is selected automatically for ElevenLabs. This optional model override applies to Mistral, Groq, and Local.</string>
+			<string>Leave empty for the Whisper Alfred Docker setup. ElevenLabs uses Scribe v3. This optional override applies to Mistral, Groq, and Local.</string>
 			<key>label</key>
 			<string>Transcription Model</string>
 			<key>type</key>
@@ -949,7 +951,7 @@ Open the recordings folder in Finder via the `whisper open` keyword.
 			<key>config</key>
 			<dict>
 				<key>default</key>
-				<string>mistral</string>
+				<string>groq</string>
 				<key>pairs</key>
 				<array>
 					<array>
@@ -1030,7 +1032,7 @@ Open the recordings folder in Finder via the `whisper open` keyword.
 				<true/>
 			</dict>
 			<key>description</key>
-			<string>Optional cleanup model identifier override. Leave empty to use the selected provider's default.</string>
+			<string>For the Whisper Alfred Docker setup, enter gemma4:e2b or the model printed by the launcher. Otherwise, leave empty for the provider default or enter a model identifier.</string>
 			<key>label</key>
 			<string>Cleanup Model</string>
 			<key>type</key>
@@ -1180,7 +1182,7 @@ Open the recordings folder in Finder via the `whisper open` keyword.
 		<string>GROQ_API_KEY</string>
 	</array>
 	<key>version</key>
-	<string>0.8.3</string>
+	<string>0.9.0</string>
 	<key>webaddress</key>
 	<string>https://zettt.com</string>
 </dict>

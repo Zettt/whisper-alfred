@@ -17,10 +17,12 @@ Configure the Hotkey for faster triggering. If you reach the recording limit, ch
 
 Choose a provider for each step in the Workflow’s Configuration.
 
+Groq is the default for both steps. A Groq API key can be used in both fields.
+
 - **Transcription** sends your recording to Mistral, Groq, ElevenLabs (Scribe v3), or a local server.
 - **Cleanup** is optional and sends the transcript text to Mistral, Groq, or a local server.
 
-To keep audio and text on your Mac, choose **Local** for both stages or use Local transcription with cleanup off. See [local setup](https://github.com/Zettt/whisper-alfred#local-setup).
+On Apple Silicon, the Docker setup runs Parakeet Ultra for Local transcription. Leave **Transcription Model** empty. For optional Local cleanup, enter `gemma4:e2b` in **Cleanup Model** or use the model printed by the launcher. [Local setup instructions](https://github.com/Zettt/whisper-alfred#local-setup)
 
 ### Recordings and history
 

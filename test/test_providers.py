@@ -66,6 +66,18 @@ class ProviderRequestTest(unittest.TestCase):
         with self.assertRaisesRegex(providers.ProviderError, "Transcription API Key"):
             providers.transcribe(self.audio)
 
+    def test_unset_providers_use_groq_for_transcription_and_cleanup(self):
+        os.environ.update(TRANSCRIPTION_API_KEY="dummy-groq-key", CLEANUP_API_KEY="dummy-groq-key")
+        opener = ProviderOpener([
+            {"text": "synthetic transcript"},
+            {"choices": [{"message": {"content": "Clean transcript."}}]},
+        ])
+        with self.run_confirmation(), patch("providers.build_opener", return_value=opener):
+            transcription = providers.transcribe(self.audio)
+            cleanup = providers.polish(transcription["raw_text"])
+        self.assertEqual((transcription["provider"], transcription["model"]), ("groq", "whisper-large-v3-turbo"))
+        self.assertEqual((cleanup["provider"], cleanup["model"]), ("groq", "openai/gpt-oss-20b"))
+
     def test_cleanup_requires_separate_key_for_selected_cloud_provider(self):
         os.environ["CLEANUP_PROVIDER"] = "mistral"
         with self.assertRaisesRegex(providers.ProviderError, "Cleanup API Key"):

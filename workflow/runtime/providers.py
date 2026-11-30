@@ -19,7 +19,7 @@ TRANSCRIPTION = {
 }
 CLEANUP = {
     "mistral": ("https://api.mistral.ai/v1/chat/completions", "mistral-small-latest"),
-    "groq": ("https://api.groq.com/openai/v1/chat/completions", "llama-3.1-8b-instant"),
+    "groq": ("https://api.groq.com/openai/v1/chat/completions", "openai/gpt-oss-20b"),
     "local": ("http://127.0.0.1:11434/v1/chat/completions", "llama3.2"),
 }
 DEFAULT_PROMPT = """You are a voice transcript polisher. Clean up the dictated text. Follow these rules:
@@ -102,7 +102,7 @@ def confirm_key(field, provider):
 
 
 def configuration(stage, table):
-    provider = os.environ.get(f"{stage}_PROVIDER") or "mistral"
+    provider = os.environ.get(f"{stage}_PROVIDER") or "groq"
     if stage == "TRANSCRIPTION" and provider == "parakeet":
         provider = "local"
     if provider not in table:
