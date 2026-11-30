@@ -35,9 +35,7 @@ The transcription provider receives your audio. Cleanup receives transcript text
 
 ### Local setup
 
-Run an OpenAI-compatible transcription server, such as Whisper.cpp, and select **Local** under **Transcription Provider**. Leave the transcription key blank. The default **Local Transcribe URL** is `http://127.0.0.1:8080/v1/audio/transcriptions`.
-
-For local cleanup, run a compatible server such as Ollama or LM Studio. Set **Cleanup Provider** to **Local** and leave the cleanup key blank. The default **Local Cleanup URL** is `http://127.0.0.1:11434/v1/chat/completions`. Edit either URL if your server uses a different address. To keep the entire workflow on your Mac, use Local for both stages or turn cleanup off.
+For a ready-to-run local transcription and cleanup stack using Parakeet Ultra and Ollama, see the [local AI setup guide](docs/api-parakeet-local.md). The launcher uses Gemma 4 E2B for cleanup by default and supports Qwen 3.5 4B as an alternative.
 
 ### Other settings
 

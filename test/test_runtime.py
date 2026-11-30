@@ -204,6 +204,17 @@ while True:
         self.assertEqual(self.rows()[0]["cellRaw.text"], "raw transcript")
         self.assertIn("Cleanup failed", self.messages.read_text())
 
+    def test_local_cleanup_models_request_no_reasoning(self):
+        self.stub_provider()
+        for model in ("qwen3.5:4b", "gemma4:e2b"):
+            with self.subTest(model=model):
+                self.env["CLEANUP_MODEL"] = model
+                recording = self.start()
+                self.assertEqual(self.result("toggle", f"stop:{recording}"), ("paste", "polished transcript"))
+                cleanup = json.loads(self.requests[-1][1])
+                self.assertEqual(cleanup["model"], model)
+                self.assertEqual(cleanup["reasoning_effort"], "none")
+
     def test_mixed_provider_failure_does_not_fall_back_to_local_cleanup(self):
         self.stub_provider()
         self.env["CLEANUP_PROVIDER"] = "groq"

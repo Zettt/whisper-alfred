@@ -1,108 +1,76 @@
-# Local Transcription Setup Guide: Whisper vs. Parakeet
+# Local transcription and cleanup
 
-This guide walks through setting up local, zero-cloud audio transcription for `alfred-transcribe`.
+Whisper Alfred includes Local providers for transcription and cleanup. This development stack runs both services on the same Mac as Alfred so you can test a complete local dictation.
 
-You can choose between **Path A (Whisper.cpp)** or **Path B (Python Local Servers: Parakeet & Faster-Whisper)** depending on your engine preference.
+## Requirements
 
----
+- macOS on Apple Silicon
+- Docker Desktop or another Docker engine running locally
+- Python 3.12 or newer
+- Alfred and Whisper Alfred
 
-## Model & Engine Decision Matrix
+## Start the services
 
-| Engine Path | Primary Benefit | Installation Complexity | Server Binary |
-| --- | --- | --- | --- |
-| **Path A: Whisper.cpp** | **Highest Accuracy & Formatting** (Best German/English mixed speech, punctuation) | **Easy** (Available via Homebrew) | `whisper-server` |
-| **Path B1: Faster-Whisper** | **Python Whisper Engine** (Fast CTranslate2 backend for Whisper models) | **Intermediate** (Python `venv` setup) | `faster-whisper-server` |
-| **Path B2: NVIDIA Parakeet** | **Highest Speed** (2x–4x faster inference, ultra-low RAM) | **Advanced** (Python `venv` + ONNX setup) | `sherpa-onnx` |
-
----
-
-## Path A: Setting Up Whisper Models (`whisper.cpp`)
-
-### 1. Installation via Homebrew
+Run this command from the repository root.
 
 ```bash
-brew install whisper-cpp
+./scripts/local-ai.sh
 ```
 
-### 2. Download GGML Model File
+The launcher starts Parakeet Ultra and Ollama, downloads the selected models on first use, waits for both inference services, and prints the Alfred settings to use. These are the default settings.
 
-Official `whisper.cpp` models are hosted on [HuggingFace (ggerganov/whisper.cpp)](https://huggingface.co/ggerganov/whisper.cpp/tree/main):
+- Transcription URL: `http://127.0.0.1:8080/v1/audio/transcriptions`
+- Cleanup URL: `http://127.0.0.1:11434/v1/chat/completions`
+- Cleanup model: `gemma4:e2b`
+
+Both services use CPU inside Docker. If Ollama’s model runner is killed during startup, check the Docker engine’s available memory and retry with more memory available.
+
+In Alfred Preferences, set **Transcription Provider** and **Cleanup Provider** to **Local** and check **Enable Cleanup**. Set **Cleanup Model** to the model printed by the launcher. **Local Transcribe URL** and **Local Cleanup URL** default to the URLs above.
+
+Use this command to select Qwen 3.5 4B for cleanup.
 
 ```bash
-mkdir -p ~/.models
-# Download recommended base model (~148 MB)
-curl -L -o ~/.models/ggml-base.bin https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-base.bin
+CLEANUP_MODEL=qwen3.5:4b ./scripts/local-ai.sh
 ```
 
-### 3. Launch Server
+Set **Cleanup Model** in Alfred to `qwen3.5:4b` for that run.
+
+## Run one service
 
 ```bash
-whisper-server -m ~/.models/ggml-base.bin --port 8080
+./scripts/local-ai.sh start transcription
+./scripts/local-ai.sh start cleanup
+./scripts/local-ai.sh stop cleanup
 ```
 
----
+`start transcription` starts Parakeet Ultra on its own. If Ollama is already running, `stop cleanup` frees its memory while Parakeet stays available. Turn off **Enable Cleanup** in Alfred for transcription-only use. `start cleanup` starts Ollama and sends a sample cleanup request to load and check the selected model. A request can incur that load time again after Ollama unloads the model.
 
-## Path B: Python Local Servers (`faster-whisper-server` & `sherpa-onnx`)
-
-> 💡 **Why Virtual Environments?**  
-> We use a Python virtual environment (`venv`) to keep all dependencies isolated in a single folder, ensuring they never interfere with system software.
-
-### 1. Create Folder & Isolated Virtual Environment
+## Update and stop
 
 ```bash
-mkdir -p ~/.local-transcribe-server
-cd ~/.local-transcribe-server
-python3 -m venv venv
-source venv/bin/activate
+./scripts/local-ai.sh update
+./scripts/local-ai.sh stop
 ```
 
-### 2. Option B1: Install & Run `faster-whisper-server` (Whisper Models)
+Update refreshes the declared service images and selected model, then waits for readiness. Stop keeps the downloaded model files for the next launch. Add `transcription` or `cleanup` after `update` or `stop` to target that service. With no selector, both services are targeted.
 
-`faster-whisper-server` runs OpenAI Whisper models using CTranslate2 for high performance.
+## Model storage
+
+The launcher bind-mounts model data to `~/Library/Application Support/Whisper Alfred/Local AI/` and prints the full paths at startup.
+
+- `parakeet-ultra/` contains transcription weights.
+- `ollama/` contains cleanup models.
+
+Use Finder’s Get Info to check the folder sizes. Ollama may share model blobs, so the Ollama folder gives total disk use. The update command prints each installed model’s reported size. Set `LOCAL_AI_MODEL_ROOT` to an absolute path to use another folder with the same layout.
+
+## Release checks
+
+Start the default stack and run the Qwen launch command above to download the second cleanup model. Run the integration tests with both services running and `ffmpeg` on your path.
 
 ```bash
-pip install --upgrade pip
-pip install faster-whisper-server
-
-# Launch faster-whisper server on port 8080
-faster-whisper-server --host 127.0.0.1 --port 8080 --model base
+LOCAL_AI_INTEGRATION=1 uv run --no-project python -m unittest discover -s test -p test_local_ai.py
 ```
 
----
+The tests check speech transcription in M4A and WAV and run both cleanup models on the same English and German samples. If you changed `LOCAL_AI_MODEL_ROOT`, pass the same value to the tests so they can find the downloaded speech sample. Then use Alfred’s microphone-to-paste flow once to verify the installed workflow.
 
-### 3. Option B2: Install & Run `sherpa-onnx` (NVIDIA Parakeet Models)
-
-- **NVIDIA Models (`.nemo`):** Raw original weights trained by NVIDIA (requires PyTorch / CUDA).
-- **Sherpa-ONNX Models (`.onnx`):** Converted ONNX version of the same NVIDIA weights, optimized for macOS Apple Silicon.
-
-```bash
-pip install --upgrade pip
-pip install sherpa-onnx
-
-# Download Sherpa-ONNX Parakeet model for Mac
-mkdir -p models
-curl -L -o models/model.onnx https://huggingface.co/csukuangfj/sherpa-onnx-nemo-parakeet-tdnn-en-2023-05-23/resolve/main/model.onnx
-
-# Launch Sherpa-ONNX Parakeet server on port 8080
-sherpa-onnx-offline-http-server --port=8080 --model=~/.local-transcribe-server/models/model.onnx
-```
-
----
-
-## Alfred Workflow Configuration
-
-Regardless of whether you choose **Path A**, **Path B1**, or **Path B2**:
-
-1. Open **Alfred Preferences** -> **Workflows** -> **Whisper Alfred**.
-2. Set **`TRANSCRIPTION_PROVIDER`** = `local`.
-3. Set **`PARAKEET_ENDPOINT`** (or `LOCAL_ENDPOINT`) = `http://127.0.0.1:8080/v1/audio/transcriptions`.
-
----
-
-## Error Handling & Server Status
-
-If your local server is offline or stopped when triggering the Hotkey, `alfred-transcribe` will paste a friendly notification message into your frontmost application:
-
-```text
-[Whisper Alfred Error: Could not connect to local server on http://127.0.0.1:8080/v1/audio/transcriptions. Please verify your local server is running.]
-```
+If a service is stopped, Alfred reports the provider error. A cleanup failure preserves and pastes the raw transcript. A transcription failure preserves the audio recording.

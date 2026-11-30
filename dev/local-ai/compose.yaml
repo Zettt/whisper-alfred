@@ -1,0 +1,39 @@
+name: whisper-alfred-local-ai
+
+services:
+  transcription:
+    build: .
+    init: true
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - type: bind
+        source: ${LOCAL_AI_MODEL_ROOT}/parakeet-ultra
+        target: /models
+        bind:
+          create_host_path: false
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8080/health', timeout=2).close()"]
+      interval: 5s
+      timeout: 3s
+      start_period: 10m
+      retries: 3
+
+  ollama:
+    image: ollama/ollama:0.40.18
+    environment:
+      OLLAMA_NO_CLOUD: '1'
+      OLLAMA_MAX_LOADED_MODELS: '1'
+    ports:
+      - "127.0.0.1:11434:11434"
+    volumes:
+      - type: bind
+        source: ${LOCAL_AI_MODEL_ROOT}/ollama
+        target: /root/.ollama/models
+        bind:
+          create_host_path: false
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 5s
+      timeout: 3s
+      retries: 6

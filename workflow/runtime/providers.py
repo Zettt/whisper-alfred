@@ -175,7 +175,11 @@ def polish(text):
     provider, endpoint, model, token = configuration("CLEANUP", CLEANUP)
     prompt = os.environ.get("CLEANUP_SYSTEM_PROMPT") or DEFAULT_PROMPT
     messages = [{"role": "system", "content": prompt}, {"role": "user", "content": text}]
-    body = json.dumps({"model": model, "messages": messages, "temperature": 0.2}).encode()
+    payload = {"model": model, "messages": messages, "temperature": 0.2}
+    # Reasoning can dominate cleanup time on CPU.
+    if provider == "local" and model in {"gemma4:e2b", "qwen3.5:4b"}:
+        payload["reasoning_effort"] = "none"
+    body = json.dumps(payload).encode()
     response = request(endpoint, provider, token, "application/json", body)
     try:
         polished = response["choices"][0]["message"]["content"]
