@@ -66,7 +66,7 @@ def configuration(stage, table):
 def request(endpoint, provider, token, content_type, body):
     if not endpoint.startswith(("http://", "https://")):
         raise ProviderError(f"{provider}: expected an HTTP or HTTPS endpoint.")
-    headers = {"Content-Type": content_type}
+    headers = {"Content-Type": content_type, "User-Agent": "Whisper-Alfred"}
     if token:
         headers["Authorization"] = f"Bearer {token}"
     opener = build_opener(NoRedirect(), ProxyHandler({})) if provider == "local" else build_opener(NoRedirect())

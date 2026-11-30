@@ -84,6 +84,9 @@ while True:
 
         class Provider(BaseHTTPRequestHandler):
             def do_POST(self):
+                if self.headers.get("User-Agent") != "Whisper-Alfred":
+                    self.send_error(403, "Expected the workflow's HTTP client identity")
+                    return
                 body = self.rfile.read(int(self.headers["Content-Length"]))
                 requests.append((self.path, body))
                 if self.path == "/transcribe":
