@@ -402,10 +402,10 @@ class PackageTest(unittest.TestCase):
             self.assertEqual(transcription_options.get("ElevenLabs"), "elevenlabs")
             self.assertNotIn("ElevenLabs", cleanup_options)
             self.assertEqual(variables, [
-                "TRANSCRIPTION_PROVIDER", "TRANSCRIPTION_API_KEY", "PARAKEET_ENDPOINT",
+                "TRANSCRIPTION_PROVIDER", "TRANSCRIPTION_API_KEY", "PARAKEET_ENDPOINT", "TRANSCRIPTION_MODEL",
                 "ENABLE_CLEANUP", "CLEANUP_PROVIDER", "CLEANUP_API_KEY", "LOCAL_CLEANUP_ENDPOINT",
-                "WHISPER_KEYWORD", "AUDIO_FORMAT", "MAX_RECORDING_DURATION", "RETENTION_DAYS",
-                "MAX_RECORDINGS", "TRANSCRIPTION_MODEL", "CLEANUP_MODEL", "CLEANUP_SYSTEM_PROMPT",
+                "CLEANUP_MODEL", "CLEANUP_SYSTEM_PROMPT",
+                "WHISPER_KEYWORD", "AUDIO_FORMAT", "MAX_RECORDING_DURATION", "RETENTION_DAYS", "MAX_RECORDINGS",
             ])
             defaults = {setting["variable"]: setting["config"]["default"] for setting in configuration}
             self.assertEqual(defaults["TRANSCRIPTION_PROVIDER"], "mistral")

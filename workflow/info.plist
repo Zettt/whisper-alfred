@@ -911,6 +911,27 @@ Customize providers, API keys, local URLs, keyword prefix, audio format, and ret
 			<key>config</key>
 			<dict>
 				<key>default</key>
+				<string></string>
+				<key>placeholder</key>
+				<string>Leave empty for provider default</string>
+				<key>required</key>
+				<false/>
+				<key>trim</key>
+				<true/>
+			</dict>
+			<key>description</key>
+			<string>Scribe v3 is selected automatically for ElevenLabs. This optional model override applies to Mistral, Groq, and Local.</string>
+			<key>label</key>
+			<string>Transcription Model</string>
+			<key>type</key>
+			<string>textfield</string>
+			<key>variable</key>
+			<string>TRANSCRIPTION_MODEL</string>
+		</dict>
+		<dict>
+			<key>config</key>
+			<dict>
+				<key>default</key>
 				<true/>
 				<key>required</key>
 				<false/>
@@ -997,6 +1018,50 @@ Customize providers, API keys, local URLs, keyword prefix, audio format, and ret
 			<string>textfield</string>
 			<key>variable</key>
 			<string>LOCAL_CLEANUP_ENDPOINT</string>
+		</dict>
+		<dict>
+			<key>config</key>
+			<dict>
+				<key>default</key>
+				<string></string>
+				<key>placeholder</key>
+				<string>Leave empty for provider default</string>
+				<key>required</key>
+				<false/>
+				<key>trim</key>
+				<true/>
+			</dict>
+			<key>description</key>
+			<string>Optional cleanup model identifier override. Leave empty to use the selected provider's default.</string>
+			<key>label</key>
+			<string>Cleanup Model</string>
+			<key>type</key>
+			<string>textfield</string>
+			<key>variable</key>
+			<string>CLEANUP_MODEL</string>
+		</dict>
+		<dict>
+			<key>config</key>
+			<dict>
+				<key>default</key>
+				<string></string>
+				<key>placeholder</key>
+				<string>Leave empty for default cleanup prompt</string>
+				<key>required</key>
+				<false/>
+				<key>trim</key>
+				<true/>
+				<key>verticalsize</key>
+				<integer>4</integer>
+			</dict>
+			<key>description</key>
+			<string>Optional custom system prompt overriding the default cleanup rules.</string>
+			<key>label</key>
+			<string>Cleanup Prompt</string>
+			<key>type</key>
+			<string>textarea</string>
+			<key>variable</key>
+			<string>CLEANUP_SYSTEM_PROMPT</string>
 		</dict>
 		<dict>
 			<key>config</key>
@@ -1107,71 +1172,6 @@ Customize providers, API keys, local URLs, keyword prefix, audio format, and ret
 			<string>textfield</string>
 			<key>variable</key>
 			<string>MAX_RECORDINGS</string>
-		</dict>
-		<dict>
-			<key>config</key>
-			<dict>
-				<key>default</key>
-				<string></string>
-				<key>placeholder</key>
-				<string>Leave empty for provider default</string>
-				<key>required</key>
-				<false/>
-				<key>trim</key>
-				<true/>
-			</dict>
-			<key>description</key>
-			<string>Scribe v3 is selected automatically for ElevenLabs. This optional model override applies to Mistral, Groq, and Local.</string>
-			<key>label</key>
-			<string>Transcription Model</string>
-			<key>type</key>
-			<string>textfield</string>
-			<key>variable</key>
-			<string>TRANSCRIPTION_MODEL</string>
-		</dict>
-		<dict>
-			<key>config</key>
-			<dict>
-				<key>default</key>
-				<string></string>
-				<key>placeholder</key>
-				<string>Leave empty for provider default</string>
-				<key>required</key>
-				<false/>
-				<key>trim</key>
-				<true/>
-			</dict>
-			<key>description</key>
-			<string>Optional cleanup model identifier override. Leave empty to use the selected provider's default.</string>
-			<key>label</key>
-			<string>Cleanup Model</string>
-			<key>type</key>
-			<string>textfield</string>
-			<key>variable</key>
-			<string>CLEANUP_MODEL</string>
-		</dict>
-		<dict>
-			<key>config</key>
-			<dict>
-				<key>default</key>
-				<string></string>
-				<key>placeholder</key>
-				<string>Leave empty for default cleanup prompt</string>
-				<key>required</key>
-				<false/>
-				<key>trim</key>
-				<true/>
-				<key>verticalsize</key>
-				<integer>4</integer>
-			</dict>
-			<key>description</key>
-			<string>Optional custom system prompt overriding the default cleanup rules.</string>
-			<key>label</key>
-			<string>Cleanup Prompt</string>
-			<key>type</key>
-			<string>textarea</string>
-			<key>variable</key>
-			<string>CLEANUP_SYSTEM_PROMPT</string>
 		</dict>
 	</array>
 	<key>variablesdontexport</key>
