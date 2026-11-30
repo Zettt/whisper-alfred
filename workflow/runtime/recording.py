@@ -8,7 +8,7 @@ import subprocess
 import sys
 import time
 from pathlib import Path
-from threading import Thread
+from threading import Event, Thread
 from uuid import uuid4
 
 import library
@@ -108,7 +108,7 @@ def control(action, target=""):
             library.update(entry, phase="stopping", action=action)
     if start:
         result = wait_for(entry, {"recording", "stopping", "limit", "transcribing", "polishing",
-                                  "ready", "done", "discarded", "failed"}, 10)
+                                  "ready", "done", "discarded", "failed"}, 80)
         if result["phase"] == "failed":
             raise ValueError(result["error"])
         return ("start", f"HUD:{entry.name}") if result["phase"] in {"recording", "limit"} else ("noop", "")
@@ -148,9 +148,16 @@ def finish_capture(child):
         raise ValueError("ffmpeg did not finalize the recording. Any remaining audio was kept.") from None
 
 
-def drain(pipe):
-    while pipe.read(8192):
-        pass
+def drain(pipe, first_packet):
+    for line in pipe:
+        if not line.startswith(b"#"):
+            first_packet.set()
+
+
+def capture_error(entry, fallback):
+    with library.cache_file(entry, "ffmpeg.log").open("rb") as log:
+        details = log.readline(1024).decode(errors="replace").strip()
+    return ValueError(f"ffmpeg: {details}" if details else fallback)
 
 
 def capture(entry, ffmpeg, lease):
@@ -166,21 +173,25 @@ def capture(entry, ffmpeg, lease):
     # If the supervisor dies, FFmpeg's second output loses its reader and the tee aborts.
     outputs = f"[f={muxer}]{audio.name}|[f=framecrc:flush_packets=1:onfail=abort]pipe:1"
     arguments = [ffmpeg, "-hide_banner", "-loglevel", "error", "-nostdin", "-n",
-                 "-thread_queue_size", "1024", "-f", "avfoundation", "-i", ":default",
+                 "-f", "avfoundation", "-i", ":default",
                  "-map", "0:a:0", "-ar", "16000", "-ac", "1", *codec, "-f", "tee", outputs]
     with library.cache_file(entry, "ffmpeg.log").open("wb") as log:
         child = subprocess.Popen(arguments, cwd=entry, stdin=subprocess.DEVNULL,
                                  stdout=subprocess.PIPE, stderr=log, pass_fds=(lease.fileno(),))
     assert child.stdout is not None
-    reader = Thread(target=drain, args=(child.stdout,), daemon=True)
+    first_packet = Event()
+    reader = Thread(target=drain, args=(child.stdout, first_packet), daemon=True)
     reader.start()
     try:
-        deadline = time.monotonic() + maximum if maximum else float("inf")
-        time.sleep(0.15)
-        with library.library_lock():
+        startup_deadline = time.monotonic() + 75
+        while not first_packet.wait(0.05):
             if child.poll() is not None:
-                raise ValueError("ffmpeg could not start recording. Check Alfred’s microphone permission.")
-            library.update(entry, phase="recording")
+                raise capture_error(entry, "ffmpeg exited before producing audio.")
+            if time.monotonic() >= startup_deadline:
+                raise ValueError("No microphone audio received. Check Alfred’s microphone access and your input device.")
+        deadline = time.monotonic() + maximum if maximum else float("inf")
+        with library.library_lock():
+            library.update(entry, phase="recording", started=time.time())
         while True:
             with library.library_lock():
                 action = library.state(entry).get("action")
@@ -194,7 +205,7 @@ def capture(entry, ffmpeg, lease):
                     return action, audio
                 break
             if exited and not at_limit:
-                raise ValueError("ffmpeg stopped before the recording finished. Check microphone access.")
+                raise capture_error(entry, "ffmpeg stopped before the recording finished.")
             if at_limit:
                 status = finish_capture(child)
                 break
