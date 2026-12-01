@@ -666,7 +666,7 @@ Whisper Alfred transcribes your recording and can clean up the transcript before
 
 ### Dictate offline
 
-On Apple Silicon, you can run transcription and cleanup on your Mac with the Docker setup from the Whisper Alfred GitHub repository. It includes a script to start and stop Parakeet Ultra for transcription and Ollama for optional cleanup. [Docker setup instructions](https://github.com/Zettt/whisper-alfred#local-setup)
+On Apple Silicon, you can run transcription and cleanup on your Mac with the Docker setup from the Whisper Alfred GitHub repository. It includes a script to start and stop Parakeet Ultra for transcription and Ollama for optional cleanup. Docker is optional. You can use cloud providers or connect to your own OpenAI-compatible server. [Optional Docker setup](https://github.com/Zettt/whisper-alfred#local-setup)
 
 In **Configure Workflow**, set **Transcription Provider** to **Local** and leave **Transcription Model** empty. For local cleanup, select **Local** under **Cleanup Provider** and enter the model printed by the script in **Cleanup Model**. The default is `gemma4:e2b`. For transcription alone, turn off **Enable Cleanup**.
 

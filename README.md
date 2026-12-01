@@ -21,6 +21,8 @@ brew install python3 ffmpeg
 
 Download `Whisper Alfred.alfredworkflow` from [GitHub Releases](https://github.com/Zettt/whisper-alfred/releases) and double-click it to import. Allow Alfred to access your microphone on first use. You can change this under **System Settings → Privacy & Security → Microphone**.
 
+Docker is optional. You can use cloud providers or connect to your own OpenAI-compatible server.
+
 ## Configure your first recording
 
 Open **Configure Workflow** in Alfred Preferences → Workflows → Whisper Alfred.
@@ -39,7 +41,7 @@ The transcription provider receives your audio. Cleanup receives transcript text
 
 Whisper Alfred supports custom OpenAI-compatible transcription and cleanup endpoints. Choose **Local** for the step you want to configure, then enter your server’s address in **Local Transcribe URL** or **Local Cleanup URL**.
 
-For an optional setup on Apple Silicon, the repository includes a Docker launcher that runs Parakeet Ultra for transcription and can run Gemma 4 E2B through Ollama for cleanup. [Local AI setup guide](docs/api-parakeet-local.md)
+For an optional setup on Apple Silicon, the repository includes a Docker launcher that runs Parakeet Ultra for transcription and can run Gemma 4 E2B through Ollama for cleanup. [Optional Docker setup](local-ai/)
 
 ### Other settings
 

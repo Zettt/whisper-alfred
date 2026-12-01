@@ -1,6 +1,6 @@
-# Local transcription and cleanup
+# Optional local AI with Docker
 
-Whisper Alfred includes Local providers for transcription and cleanup. The Docker setup runs both services on the same Mac as Alfred.
+Use this add-on to run Parakeet Ultra for transcription and Ollama for cleanup on the same Mac as Alfred. Docker is optional for Whisper Alfred. You can use cloud providers or connect to your own OpenAI-compatible server.
 
 ## Requirements
 
@@ -14,7 +14,7 @@ Whisper Alfred includes Local providers for transcription and cleanup. The Docke
 Download the source ZIP that matches your Alfred workflow from the [GitHub releases page](https://github.com/Zettt/whisper-alfred/releases). Extract it, open Terminal in the extracted folder, and run this command.
 
 ```bash
-./scripts/local-ai.sh
+./local-ai/local-ai.sh
 ```
 
 The launcher starts Parakeet Ultra and Ollama, downloads the selected models on first use, waits for both inference services, and prints the Alfred settings to use. These are the default settings.
@@ -30,7 +30,7 @@ In Alfred Preferences, set **Transcription Provider** to **Local** and leave **T
 Use this command to select Qwen 3.5 4B for cleanup.
 
 ```bash
-CLEANUP_MODEL=qwen3.5:4b ./scripts/local-ai.sh
+CLEANUP_MODEL=qwen3.5:4b ./local-ai/local-ai.sh
 ```
 
 Set **Cleanup Model** in Alfred to `qwen3.5:4b` for that run.
@@ -38,9 +38,9 @@ Set **Cleanup Model** in Alfred to `qwen3.5:4b` for that run.
 ## Run one service
 
 ```bash
-./scripts/local-ai.sh start transcription
-./scripts/local-ai.sh start cleanup
-./scripts/local-ai.sh stop cleanup
+./local-ai/local-ai.sh start transcription
+./local-ai/local-ai.sh start cleanup
+./local-ai/local-ai.sh stop cleanup
 ```
 
 `start transcription` starts Parakeet Ultra on its own. If Ollama is already running, `stop cleanup` frees its memory while Parakeet stays available. Turn off **Enable Cleanup** in Alfred for transcription-only use. `start cleanup` starts Ollama and sends a sample cleanup request to load and check the selected model. A request can incur that load time again after Ollama unloads the model.
@@ -48,8 +48,8 @@ Set **Cleanup Model** in Alfred to `qwen3.5:4b` for that run.
 ## Update and stop
 
 ```bash
-./scripts/local-ai.sh update
-./scripts/local-ai.sh stop
+./local-ai/local-ai.sh update
+./local-ai/local-ai.sh stop
 ```
 
 Update refreshes the declared service images and selected model, then waits for readiness. Stop keeps the downloaded model files for the next launch. Add `transcription` or `cleanup` after `update` or `stop` to target that service. With no selector, both services are targeted.

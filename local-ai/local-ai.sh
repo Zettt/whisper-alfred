@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+ROOT="$(dirname "$SCRIPT_DIR")"
 ACTION="${1:-start}"
 TARGET="${2:-all}"
 MODEL="${CLEANUP_MODEL:-gemma4:e2b}"
@@ -42,7 +43,7 @@ esac
 docker info >/dev/null 2>&1 || fail 'Start your local Docker engine and retry.'
 
 compose() {
-    docker compose -f "$ROOT/dev/local-ai/compose.yaml" "$@"
+    docker compose -f "$SCRIPT_DIR/compose.yaml" "$@"
 }
 
 if [ "$ACTION" = stop ]; then

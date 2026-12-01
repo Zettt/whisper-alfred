@@ -18,6 +18,21 @@ RUNTIME = ROOT / "workflow" / "runtime"
 
 
 class LocalAiLauncherTest(unittest.TestCase):
+    def test_launcher_uses_compose_file_beside_it_from_another_directory(self):
+        temp = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        docker = temp / "docker"
+        docker.write_text('#!/bin/sh\nif [ "$1" = compose ]; then printf "%s\\n" "$3"; fi\n')
+        docker.chmod(0o755)
+        env = {**os.environ, "PATH": f"{temp}:/usr/bin:/bin",
+               "DOCKER_HOST": "unix:///dev/null", "DOCKER_CONTEXT": ""}
+        launcher = ROOT / "local-ai" / "local-ai.sh"
+        self.assertTrue(launcher.is_file(), f"Missing launcher at {launcher}")
+        result = subprocess.run([launcher, "stop"], cwd=temp, check=True, text=True,
+                                capture_output=True, timeout=10, env=env)
+        compose_file = launcher.with_name("compose.yaml")
+        self.assertTrue(compose_file.is_file())
+        self.assertEqual(result.stdout.strip(), str(compose_file))
+
     def test_service_selection_limits_compose_and_cleanup_work(self):
         temp = Path(self.enterContext(tempfile.TemporaryDirectory()))
         docker = temp / "docker"
@@ -36,7 +51,7 @@ fi
         env = {**os.environ, "PATH": f"{temp}:/usr/bin:/bin", "DOCKER_HOST": "unix:///dev/null",
                "DOCKER_CONTEXT": "", "DOCKER_LOG": str(log), "LOCAL_AI_MODEL_ROOT": str(models),
                "CLEANUP_MODEL": "unused-for-transcription"}
-        launcher = ROOT / "scripts/local-ai.sh"
+        launcher = ROOT / "local-ai" / "local-ai.sh"
         start = subprocess.run([launcher, "start", "transcription"], check=False, text=True,
                                capture_output=True, timeout=10, env=env)
         self.assertEqual(start.returncode, 0, start.stderr)
@@ -88,7 +103,7 @@ esac
         for action, model, progress in (("start", "gemma4:e2b", "Downloading"),
                                         ("update", "qwen3.5:4b", "Refreshing")):
             with self.subTest(action=action):
-                result = subprocess.run([ROOT / "scripts/local-ai.sh", action], text=True,
+                result = subprocess.run([ROOT / "local-ai" / "local-ai.sh", action], text=True,
                                         capture_output=True, check=True, timeout=10,
                                         env={**env, "CLEANUP_MODEL": model})
                 summary, sections = result.stdout.split("\nTranscription\n", 1)
