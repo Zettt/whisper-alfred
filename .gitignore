@@ -6,3 +6,4 @@ data/
 examples/
 .scratch/
 __pycache__/
+.serena
