@@ -705,7 +705,7 @@ Open the recordings folder in Finder via the `whisper open` keyword.
 			<key>note</key>
 			<string>Paste output. Also copy to clipboard (if direct pasting fails it's still on the clipboard history).</string>
 			<key>xpos</key>
-			<real>1040</real>
+			<real>840</real>
 			<key>ypos</key>
 			<real>190</real>
 		</dict>
@@ -728,7 +728,7 @@ Open the recordings folder in Finder via the `whisper open` keyword.
 			<key>note</key>
 			<string>Audio Pruner: periodic cleanup of old transcriptions.</string>
 			<key>xpos</key>
-			<real>1040</real>
+			<real>840</real>
 			<key>ypos</key>
 			<real>410</real>
 		</dict>
@@ -758,7 +758,7 @@ Open the recordings folder in Finder via the `whisper open` keyword.
 		<key>E1A2B3C4-1111-4000-8000-000000000001</key>
 		<dict>
 			<key>xpos</key>
-			<real>870</real>
+			<real>670</real>
 			<key>ypos</key>
 			<real>190</real>
 		</dict>
@@ -767,14 +767,14 @@ Open the recordings folder in Finder via the `whisper open` keyword.
 			<key>note</key>
 			<string>Display transcription error notification.</string>
 			<key>xpos</key>
-			<real>1040</real>
+			<real>840</real>
 			<key>ypos</key>
 			<real>20</real>
 		</dict>
 		<key>E1A2B3C4-1111-4000-8000-000000000004</key>
 		<dict>
 			<key>xpos</key>
-			<real>955</real>
+			<real>755</real>
 			<key>ypos</key>
 			<real>385</real>
 		</dict>
